@@ -94,6 +94,7 @@ const ABSL_SOURCES: &[&str] = &[
     "absl/synchronization/internal/futex_waiter.cc",
     "absl/synchronization/internal/kernel_timeout.cc",
     "absl/synchronization/internal/per_thread_sem.cc",
+    "absl/synchronization/internal/pthread_waiter.cc",
     "absl/synchronization/internal/waiter_base.cc",
     "absl/synchronization/mutex.cc",
     "absl/time/clock.cc",
