@@ -54,11 +54,12 @@ const countLeakedContexts = source => {
       if (result !== 'aaa') throw new Error('Unexpected result: ' + result);
     }
     // a compile job in the background can keep a context alive for a short
-    // time, so let the event loop run between GCs
+    // time, so repeat GC until it is gone. A real leak stays for all attempts.
     (async () => {
-      for (let i = 0; i < 5; ++i) {
+      for (let i = 0; i < 100; ++i) {
         gc();
-        await new Promise(resolve => setImmediate(resolve));
+        if (countContexts() <= before) break;
+        await new Promise(resolve => setTimeout(resolve, 20));
       }
       process.stdout.write(String(countContexts() - before));
     })();
