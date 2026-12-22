@@ -1,0 +1,27 @@
+[package]
+name = "re2-napi"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Node-API bindings for Google's RE2, a drop-in replacement for node-re2"
+license = "BSD-3-Clause"
+publish = false
+
+[lib]
+name = "re2_napi"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Default features resolve Node-API symbols at load time, so tests link without Node.js.
+napi-sys = { version = "3.4.1", features = ["napi10"] }
+
+[build-dependencies]
+cc = { version = "1.15", features = ["parallel"] }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "debuginfo"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"

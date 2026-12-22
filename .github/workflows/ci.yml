@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{matrix.os}}
+    runs-on: ${{matrix.os}}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      # this builds the addon too
+      - run: npm ci
+      - run: npm run verify-build
+      - run: npm test
+      - run: npm run test:multi-env
+      - run: npm run fuzz -- --seconds 30
+      - run: cargo test
+
+      # the same binary must work in every version of Node.js
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm test
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm test
+
+  bun:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: npm ci
+      - run: npm run test:bun
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci --ignore-scripts
+      - run: rustup component add clippy rustfmt
+      - run: npm run lint
+      - run: npm run ts-check
+      - name: Check the oldest supported Rust
+        run: |
+          rustup toolchain install 1.88 --profile minimal
+          cargo +1.88 check --locked
