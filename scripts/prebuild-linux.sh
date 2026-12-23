@@ -31,6 +31,8 @@ mkdir -p "$root/artifacts"
     if [ -d /node ]; then PATH=/node/bin:$PATH; else apk add -q nodejs; fi
     curl -sSf https://sh.rustup.rs | sh -s -- -qy --profile minimal
     . "$HOME/.cargo/env"
+    # napi-rs looks for a cross-linker for this target, but the container has the right system
+    export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=cc
     cd /source
     node node_modules/@napi-rs/cli/dist/cli.js build --platform --release --no-js \
       --target "$TARGET" --target-dir /tmp/target --output-dir /output -- --locked
