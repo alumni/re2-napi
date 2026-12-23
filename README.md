@@ -2,8 +2,8 @@
 
 [Node-API](https://nodejs.org/api/n-api.html) bindings for Google's
 [RE2](https://github.com/google/re2), written in Rust. It is a drop-in replacement for
-[node-re2](https://github.com/uhop/node-re2) 1.27.3: the same API, the same behaviour, and
-node-re2's own test suite passes.
+[node-re2](https://github.com/uhop/node-re2) 1.27.3: the same API, the same behaviour except for a
+few [fixes](#differences-from-node-re2), and node-re2's own test suite passes.
 
 RE2 matches in linear time, so a hostile pattern or input cannot cause a
 [ReDoS](https://en.wikipedia.org/wiki/ReDoS).
@@ -73,7 +73,9 @@ For full speed, build the addon with Rust 1.88 or later and a C++20 compiler, se
 - `\cj`, a surrogate pair like `\ud83d\ude00`, and properties like `\P{Lowercase}` with the `i` flag
   work like in `RegExp`. In node-re2 1.27.3 they fail or match something else.
 
-The unreleased version of node-re2 (`767a16d`) works like this package in the last two points.
+The latest commit of node-re2 (`767a16d`, not released yet) works like this package in the last two
+points. It also adds `offsets()`, `groupNames`, and a `matchAll()` method, which this package does
+not have yet. `String.prototype.matchAll()` works.
 
 In Bun, three tests of node-re2 fail. They expect a `RangeError` for strings that are too long for
 V8, but Bun allows strings four times as long.
@@ -84,45 +86,51 @@ Node.js and ends one of several environments in the same V8 isolate. Worker thre
 
 ## Speed
 
-`npm run bench` compares this package with node-re2. These are results for short strings, on an
-AMD Ryzen 7 7840HS with Linux and Node.js 26.15.1, with the `performance` power
-profile. Exact copies of one binary differ by up to 25% in short calls, so these are medians of eight
-copies, and of five runs for `RE2.Set`:
+`npm run bench` compares this package with node-re2. These results are for the latest commit of
+node-re2, `767a16d`, which is not released yet. They were measured on an AMD Ryzen 7 7840HS with
+Linux and Node.js 26.15.1, with the `performance` power profile. Exact copies of one binary differ by
+up to 25% in short calls, so all numbers here are medians of eight copies, and a difference of less
+than 10% means little.
 
-| Call                              | node-re2 1.27.3 | re2-napi | Speed |
-| --------------------------------- | --------------: | -------: | ----: |
-| `test()`, the same string again   |           62 ns |   108 ns | 0.58x |
-| `test()`, another string          |          785 ns |   116 ns |  6.7x |
-| `search()`, the same string again |          112 ns |   152 ns | 0.74x |
-| `exec()`, the same string again   |          597 ns |   263 ns |  2.3x |
-| `exec()`, another string          |         1.25 µs |   272 ns |  4.6x |
-| `exec()`, named groups            |         1.28 µs |   436 ns |  2.9x |
-| `replace()` with a string         |          890 ns |   260 ns |  3.4x |
-| `replace()` with a function       |         2.46 µs |  2.10 µs |  1.2x |
-| `split()`                         |         1.22 µs |  1.01 µs |  1.2x |
-| `new RE2()`                       |         3.49 µs |  3.52 µs | 0.99x |
-| `RE2.Set`, 10,000 patterns        |          157 µs |    48 µs |  3.2x |
+| Call                              | node-re2 `767a16d` | re2-napi | Speed |
+| --------------------------------- | -----------------: | -------: | ----: |
+| `test()`, the same string again   |              99 ns |   113 ns | 0.88x |
+| `test()`, another string          |             111 ns |   122 ns | 0.91x |
+| `test()` on a `Buffer`            |              86 ns |   115 ns | 0.75x |
+| `search()`, the same string again |             159 ns |   162 ns | 0.98x |
+| `exec()`, the same string again   |             673 ns |   270 ns |  2.5x |
+| `exec()`, another string          |             675 ns |   268 ns |  2.5x |
+| `exec()`, named groups            |            1.39 µs |   446 ns |  3.1x |
+| `exec()` on a `Buffer`            |            1.12 µs |   782 ns |  1.4x |
+| `match()` with the `g` flag       |            1.39 µs |  1.13 µs |  1.2x |
+| `replace()` with a string         |             303 ns |   262 ns |  1.2x |
+| `replace()` with a template       |             397 ns |   457 ns | 0.87x |
+| `replace()` with a function       |            2.51 µs |  2.08 µs |  1.2x |
+| `split()`                         |            1.29 µs |  1.04 µs |  1.2x |
+| `new RE2()`                       |            3.55 µs |  3.41 µs | 1.04x |
+| `lastIndex`                       |              63 ns |    80 ns | 0.79x |
+| `RE2.Set`, 10,000 patterns        |              48 µs |    48 µs | 0.99x |
 
-Slower than node-re2 1.27.3:
+Finding all matches in a long text with `exec()` is 2.4x to 3x as fast. Matching with hundreds or
+thousands of `RE2` objects, one after the other, is slower: 0.7x to 0.8x. A call through Node-API has
+a fixed cost that direct access to V8 does not have, and it shows in calls that do little else.
 
-- Calls that build no result, on a string or a buffer that node-re2 has just seen: 0.6x to 0.85x.
-  A call through Node-API has a fixed cost that direct access to V8 does not have.
-- `lastIndex`: 0.84x.
-- `split()` of a long text into single characters: 0.82x.
+Compared with the released node-re2 1.27.3:
 
-The unreleased version of node-re2 (`767a16d`) is faster with short strings. Compared with that,
-`test()` on strings and `RE2.Set` with thousands of patterns take about the same time, `replace()`
-with a string is 1.1x as fast, and `exec()` on short strings is still 2.5x to 3.4x as fast. These are
-slower: `replace()` with a template (0.9x), `test()` on a buffer (0.8x), `lastIndex` (0.8x), and
-matching with thousands of `RE2` objects (0.75x).
+- `test()`, `search()`, `exec()`, and `replace()` on another string are 4.6x to 5.8x as fast.
+- `RE2.Set` with thousands of patterns is 2.8x to 4.2x as fast.
+- Calls that build no result, on a string or a buffer that node-re2 has just seen, are slower: 0.5x
+  to 0.8x.
 
 The WebAssembly build is slower than the native one:
 
-- Calls on short strings take 3 to 9 times as long, and reading `lastIndex` or `source` 13 to 16
+- Calls on short strings take 3 to 10 times as long, and reading `lastIndex` or `source` 13 to 16
   times.
-- `new RE2()` takes twice as long.
-- Long texts take up to 8 times as long.
-- `test()` on a `Buffer` takes 9 to 13 times as long, and `exec()` 3 times.
+- `new RE2()` takes almost twice as long.
+- Long texts take up to 8 times as long, and `RE2.Set` up to 7 times.
+- `test()` on a `Buffer` takes 9 to 11 times as long, and `exec()` 3 times.
+
+To repeat this, build node-re2 and run `node bench/compare.mjs --baseline <path of node-re2>`.
 
 ## Development
 
