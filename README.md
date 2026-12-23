@@ -67,9 +67,13 @@ For full speed, build the addon with Rust 1.88 or later and a C++20 compiler, se
 - `$<$1>` in a replacement replaces `$1` if the pattern has no named groups, like `RegExp`.
   node-re2 leaves `$1` as it is.
 - A `lastIndex` of 2³¹ or more stays large. In node-re2 it becomes 0.
+- `exec()`, `match()`, and `replace()` ignore `lastIndex` where `RegExp` does: without the `g` and
+  `y` flags, and in `match()` and `replace()` with the `g` flag. In node-re2 1.27.3, `exec()` starts
+  there, and a `lastIndex` past the end makes the others find nothing.
+- `\cj`, a surrogate pair like `\ud83d\ude00`, and properties like `\P{Lowercase}` with the `i` flag
+  work like in `RegExp`. In node-re2 1.27.3 they fail or match something else.
 
-One quirk is the same on purpose: without the `g` and `y` flags, `exec()` still starts at
-`lastIndex`, and then its `index` counts from there.
+The unreleased version of node-re2 (`767a16d`) works like this package in the last two points.
 
 In Bun, three tests of node-re2 fail. They expect a `RangeError` for strings that are too long for
 V8, but Bun allows strings four times as long.

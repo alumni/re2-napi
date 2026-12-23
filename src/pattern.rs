@@ -47,6 +47,9 @@ static GENERAL_CATEGORIES: &[(&str, &str)] = &[
 
 const MAX_CODE_POINT: u32 = 0x10_FFFF;
 
+/// The size of `\uXXXX`.
+const ESCAPE_SIZE: usize = 6;
+
 fn lookup<T: Copy>(table: &[(&str, T)], name: &[u8]) -> Option<T> {
     table
         .binary_search_by(|(key, _)| key.as_bytes().cmp(name))
@@ -70,30 +73,56 @@ fn push_range(out: &mut Vec<u8>, lo: u32, hi: u32) {
     out.extend_from_slice(text.as_bytes());
 }
 
-fn push_property(out: &mut Vec<u8>, ranges: Ranges, negate: bool, in_class: bool) {
-    if !in_class {
-        out.extend_from_slice(if negate { b"[^" } else { b"[" });
+/// Pushes the ranges between the given ones.
+fn push_complement(out: &mut Vec<u8>, ranges: Ranges) {
+    let mut cursor = 0;
+    for &(lo, hi) in ranges {
+        if cursor < lo {
+            push_range(out, cursor, lo - 1);
+        }
+        cursor = hi + 1;
     }
-    if in_class && negate {
-        // RE2 has no nested negation, so spell out the complement
-        let mut cursor = 0;
-        for &(lo, hi) in ranges {
-            if cursor < lo {
-                push_range(out, cursor, lo - 1);
-            }
-            cursor = hi + 1;
-        }
-        if cursor <= MAX_CODE_POINT {
-            push_range(out, cursor, MAX_CODE_POINT);
-        }
+    if cursor <= MAX_CODE_POINT {
+        push_range(out, cursor, MAX_CODE_POINT);
+    }
+}
+
+fn push_property(out: &mut Vec<u8>, ranges: Ranges, negate: bool, in_class: bool) {
+    let mut class = Vec::new();
+    if negate {
+        // not `[^...]`: ECMA-262 takes the complement before the `i` flag adds the other case, and
+        // RE2 would do that after
+        push_complement(&mut class, ranges);
     } else {
         for &(lo, hi) in ranges {
-            push_range(out, lo, hi);
+            push_range(&mut class, lo, hi);
         }
     }
-    if !in_class {
+    if in_class {
+        out.extend_from_slice(&class);
+    } else if class.is_empty() {
+        out.extend_from_slice(b"[^\\x{0}-\\x{10FFFF}]"); // \P{Any}
+    } else {
+        out.push(b'[');
+        out.extend_from_slice(&class);
         out.push(b']');
     }
+}
+
+/// The code unit of a `\uXXXX` escape at the start of the text.
+fn escaped_unit(text: &[u8]) -> Option<u32> {
+    let digits = text.strip_prefix(b"\\u")?.get(..4)?;
+    digits.iter().try_fold(0, |unit, &digit| {
+        Some(unit * 16 + char::from(digit).to_digit(16)?)
+    })
+}
+
+/// The code point of two `\uXXXX` escapes that make a surrogate pair.
+fn escaped_pair(text: &[u8]) -> Option<u32> {
+    let lead = escaped_unit(text).filter(|unit| (0xD800..0xDC00).contains(unit))?;
+    let trail =
+        escaped_unit(&text[ESCAPE_SIZE..]).filter(|unit| (0xDC00..0xE000).contains(unit))?;
+    Some(0x1_0000 + ((lead - 0xD800) << 10) + (trail - 0xDC00))
 }
 
 /// Translates `\p{...}` or `\P{...}`; `escape` is the letter, `name` the text in braces.
@@ -156,12 +185,18 @@ pub fn translate(pattern: &[u8], multiline: bool) -> Option<Vec<u8>> {
                 let escape = pattern[i + 1];
                 let next = pattern.get(i + 2).copied();
                 match (escape, next) {
-                    (b'c', Some(letter @ b'A'..=b'Z')) => {
-                        out.extend_from_slice(format!("\\x{:02X}", letter - b'@').as_bytes());
+                    (b'c', Some(letter)) if letter.is_ascii_alphabetic() => {
+                        out.extend_from_slice(format!("\\x{:02X}", letter & 31).as_bytes());
                         i += 3;
                         changed = true;
                     }
                     (b'u', Some(digit)) if digit.is_ascii_hexdigit() => {
+                        if let Some(code_point) = escaped_pair(&pattern[i..]) {
+                            push_range(&mut out, code_point, code_point);
+                            i += 2 * ESCAPE_SIZE;
+                            changed = true;
+                            continue;
+                        }
                         let digits = pattern[i + 2..]
                             .iter()
                             .take(4)
@@ -266,17 +301,22 @@ mod tests {
         assert_eq!(text("a(b)[c]\\d\\\\é"), "same:a(b)[c]\\d\\\\é");
         assert_eq!(text("\\"), "same:\\");
         assert_eq!(text("\\u"), "same:\\u");
-        assert_eq!(text("\\cz"), "same:\\cz");
+        assert_eq!(text("\\c1"), "same:\\c1");
         assert_eq!(text("\\p{L"), "same:\\p{L");
     }
 
     #[test]
     fn translates_escapes() {
         assert_eq!(text(""), "(?:)");
-        assert_eq!(text("\\cA\\cZ"), "\\x01\\x1A");
+        assert_eq!(text("\\cA\\cZ\\ca\\cz"), "\\x01\\x1A\\x01\\x1A");
         assert_eq!(text("\\u00e9f"), "\\x{00e9}f");
         assert_eq!(text("\\u12-"), "\\x{12}-");
         assert_eq!(text("\\u{1F600}"), "\\x{1F600}");
+        assert_eq!(text("\\ud83d\\uDE00"), "\\x{1F600}");
+        assert_eq!(text("\\ud83d"), "\\x{d83d}");
+        assert_eq!(text("\\ud83d\\ude0"), "\\x{d83d}\\x{de0}");
+        assert_eq!(text("\\ud83d\\u{de00}"), "\\x{d83d}\\x{de00}");
+        assert_eq!(text("\\ud83dé"), "\\x{d83d}é");
         assert_eq!(text("a/b"), "a\\/b");
         assert_eq!(text("a\\/b"), "same:a\\/b");
         assert_eq!(translate(b"^a", true).unwrap(), b"(?m)^a");
@@ -296,7 +336,8 @@ mod tests {
         assert_eq!(text("\\P{gc=Lu}"), "\\P{Lu}");
         assert_eq!(text("\\p{Script=Latin}"), "\\p{Latin}");
         assert_eq!(text("\\p{ASCII}"), "[\\x{0}-\\x{7F}]");
-        assert_eq!(text("\\P{ASCII}"), "[^\\x{0}-\\x{7F}]");
+        assert_eq!(text("\\P{ASCII}"), "[\\x{80}-\\x{10FFFF}]");
+        assert_eq!(text("\\P{Any}"), "[^\\x{0}-\\x{10FFFF}]");
         assert_eq!(text("[\\P{ASCII}]"), "[\\x{80}-\\x{10FFFF}]");
         assert!(text("\\p{scx=Hani}").starts_with("[\\x{B7}\\x{2E80}-"));
     }

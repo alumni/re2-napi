@@ -7,7 +7,7 @@ use crate::env::EnvData;
 use crate::flags::Flags;
 use crate::input::{Input, TextBuffer};
 use crate::napi::{Call, Result, Value};
-use crate::text::clamped_char_size;
+use crate::text::{Position, clamped_char_size};
 
 pub fn r#match<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
     let env = call.env;
@@ -18,11 +18,6 @@ pub fn r#match<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
     let subject = input.subject();
     let text = subject.bytes;
     re2.report_text(env, text.len());
-
-    let Some(located) = input.locate(re2.last_index.get()) else {
-        re2.last_index.set(0);
-        return env.null();
-    };
 
     if re2.flags.has(Flags::GLOBAL) {
         let mut found = Vec::new();
@@ -40,10 +35,10 @@ pub fn r#match<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
                 break;
             };
         }
+        re2.last_index.set(0);
         if found.is_empty() {
             return env.null();
         }
-        re2.last_index.set(0);
         return call.data.helpers.list(env, found.len(), |env, index| {
             capture(env, subject, found[index])
         });
@@ -51,10 +46,14 @@ pub fn r#match<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
 
     // not global: like exec()
     let is_sticky = re2.flags.has(Flags::STICKY);
-    let (offset, start) = if is_sticky {
-        (located.index, located.byte)
-    } else {
-        (0, 0)
+    let from = if is_sticky { re2.last_index.get() } else { 0 };
+    let Some(Position {
+        index: offset,
+        byte: start,
+    }) = input.locate(from)
+    else {
+        re2.last_index.set(0);
+        return env.null();
     };
     let mut spans = Spans::new(re2.regex.group_count() + 1);
     let spans = spans.as_mut();

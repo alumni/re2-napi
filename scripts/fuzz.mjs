@@ -17,6 +17,14 @@ const {values: options} = parseArgs({
 const Ours = require('../re2.js');
 const Theirs = require(options.engine);
 
+// node-re2 1.27.3 has bugs that this package and later versions of node-re2 do not have, so inputs
+// that show them are left out. Remove this when the next version of node-re2 is out.
+const hasOldBugs = (() => {
+  const re = new Theirs('a', 'u');
+  re.lastIndex = 1;
+  return !re.exec('ab');
+})();
+
 // mulberry32
 let state = Number(options.seed) | 0;
 const random = () => {
@@ -39,6 +47,15 @@ const ATOMS = [
   ...['\\u0061', '\\u{1F600}', '\\x61', '\\cJ', '\\n', '\\\\', '\\.', '\\$'],
   ...['\\p{L}', '\\P{L}', '\\p{Letter}', '\\p{gc=Lu}', '\\p{Script=Cyrillic}'],
   ...['\\p{scx=Hani}', '\\p{ASCII}', '[\\P{ASCII}a]', '\\p{Emoji}', '\\p{Lu}'],
+  ...(hasOldBugs
+    ? []
+    : [
+        '\\cj',
+        '\\ud83d\\ude00',
+        '[\\ud83d\\ude00a]',
+        '\\P{Lowercase}',
+        '\\P{Any}'
+      ]),
   // errors
   ...['\\1', '(?=a)', '(?<!a)', '\\p{Bogus}', '[', ')', '*', '\\', '\\u', '\\c']
 ];
@@ -65,6 +82,14 @@ const makePattern = depth => {
       return `${inner()}|${inner()}`;
     default:
       return inner() + inner();
+  }
+};
+
+const makeWholePattern = depth => {
+  for (;;) {
+    const pattern = makePattern(depth);
+    // two atoms can make `\ca`, or `\P{ASCII}` outside a class
+    if (!hasOldBugs || !/\\c[a-z]|\\\[\\P/.test(pattern)) return pattern;
   }
 };
 
@@ -152,12 +177,25 @@ const makeCall = () => {
   return {name: run[0], run: run[1], subject, lastIndex, template, limit};
 };
 
-// node-re2 is off by one after a `lastIndex` inside a surrogate pair
-const splitsPair = (subject, index) =>
-  typeof subject === 'string' && /^[\udc00-\udfff]/.test(subject.slice(index));
+// Tells if node-re2 1.27.3 gets a call wrong because of `lastIndex`: inside a surrogate pair it is
+// off by one, and it uses the index where RegExp does not, or fails to reset it.
+const isMishandled = ({global, sticky, lastIndex}, name, subject) => {
+  if (
+    typeof subject === 'string' &&
+    /^[\udc00-\udfff]/.test(subject.slice(lastIndex))
+  ) {
+    return true;
+  }
+  if (name.startsWith('exec')) return !global && !sticky;
+  if (name === 'match') return global || !sticky;
+  return (
+    name.startsWith('replace') &&
+    lastIndex > (subject.byteLength ?? subject.length)
+  );
+};
 
 const checkRegExp = () => {
-  const pattern = makePattern(4);
+  const pattern = makeWholePattern(4);
   const flags = makeFlags();
   const argument = chance(0.85)
     ? pattern
@@ -175,7 +213,7 @@ const checkRegExp = () => {
           if (lastIndex !== undefined) re.lastIndex = lastIndex;
           // the call before can leave such an index too
           const text = name === 'matchAll' ? String(subject) : subject;
-          if (splitsPair(text, re.lastIndex)) re.lastIndex = 0;
+          if (hasOldBugs && isMishandled(re, name, text)) re.lastIndex = 0;
           return [attempt(() => run(re)), re.lastIndex];
         })
       };
@@ -184,7 +222,7 @@ const checkRegExp = () => {
 };
 
 const checkSet = () => {
-  const patterns = Array.from({length: int(5)}, () => makePattern(2));
+  const patterns = Array.from({length: int(5)}, () => makeWholePattern(2));
   const flags = pick(['', 'i', 'm', 's', 'u', 'gimsuy', 'x']);
   const options = pick([
     undefined,

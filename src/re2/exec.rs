@@ -76,16 +76,14 @@ pub fn exec<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
     re2.report_text(env, subject.bytes.len());
 
     let uses_index = re2.is_global_or_sticky();
-    let Position {
+    let from = if uses_index { re2.last_index.get() } else { 0 };
+    let Some(Position {
         index: offset,
         byte: start,
-    } = match input.locate(re2.last_index.get()) {
-        Some(position) => position,
-        None if uses_index => {
-            re2.last_index.set(0);
-            return env.null();
-        }
-        None => Position::default(),
+    }) = input.locate(from)
+    else {
+        re2.last_index.set(0);
+        return env.null();
     };
 
     let mut spans = Spans::new(re2.regex.group_count() + 1);
@@ -98,8 +96,6 @@ pub fn exec<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
     }
 
     let whole = spans[0];
-    // node-re2 searches from `lastIndex` without the flags too, but counts from there
-    let offset = if uses_index { offset } else { 0 };
     let index = offset + subject.distance(start, whole.start);
     if uses_index {
         let end = Position {

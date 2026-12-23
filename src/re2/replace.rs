@@ -146,15 +146,6 @@ fn can_exceed(limit: usize, subject: Subject<'_>, template: &[u8], parts: &[Part
     size + (size + 1.0) * (2.0 * template.len() as f64 + repeats as f64 * size) > limit as f64
 }
 
-/// Where the search starts.
-fn first_position(re2: &Re2, located: Position) -> Position {
-    if re2.flags.has(Flags::STICKY) && !re2.flags.has(Flags::GLOBAL) {
-        located
-    } else {
-        Position::default()
-    }
-}
-
 /// Copies the character after an empty match, and returns where the next search starts.
 #[inline]
 fn step(sink: &mut impl Sink, text: &[u8], found: Span) -> usize {
@@ -348,10 +339,13 @@ pub fn replace<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
     // SAFETY: the input is detached before a replacer runs, and nothing else runs JavaScript.
     let mut input = unsafe { Input::read(env, call.data, value, &re2.last_index, &mut buffer) }?;
     re2.report_text(env, input.subject().bytes.len());
-    let Some(located) = input.locate(re2.last_index.get()) else {
+    // only a sticky search starts at `lastIndex`, and not with the `g` flag
+    let uses_index = re2.flags.has(Flags::STICKY) && !re2.flags.has(Flags::GLOBAL);
+    let from = if uses_index { re2.last_index.get() } else { 0 };
+    let Some(start) = input.locate(from) else {
+        re2.last_index.set(0);
         return Ok(value);
     };
-    let start = first_position(re2, located);
 
     let (result, has_match) = if has_replacer {
         input.detach();
