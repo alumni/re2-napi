@@ -82,20 +82,21 @@ Node.js and ends one of several environments in the same V8 isolate. Worker thre
 
 `npm run bench` compares this package with node-re2. These are results for short strings, on an
 AMD Ryzen 7 7840HS with Linux and Node.js 26.15.1, with the `performance` power
-profile, as medians of five runs:
+profile. Exact copies of one binary differ by up to 25% in short calls, so these are medians of eight
+copies, and of five runs for `RE2.Set`:
 
 | Call                              | node-re2 1.27.3 | re2-napi | Speed |
 | --------------------------------- | --------------: | -------: | ----: |
-| `test()`, the same string again   |           61 ns |   102 ns | 0.60x |
-| `test()`, another string          |          691 ns |   111 ns |  6.2x |
-| `search()`, the same string again |          113 ns |   189 ns | 0.60x |
-| `exec()`, the same string again   |          573 ns |   244 ns |  2.3x |
-| `exec()`, another string          |         1.21 µs |   257 ns |  4.7x |
-| `exec()`, named groups            |         1.23 µs |   397 ns |  3.1x |
-| `replace()` with a string         |          852 ns |   251 ns |  3.4x |
-| `replace()` with a function       |         2.37 µs |  2.03 µs |  1.2x |
-| `split()`                         |         1.24 µs |   964 ns |  1.3x |
-| `new RE2()`                       |         3.43 µs |  3.25 µs | 1.05x |
+| `test()`, the same string again   |           62 ns |   108 ns | 0.58x |
+| `test()`, another string          |          785 ns |   116 ns |  6.7x |
+| `search()`, the same string again |          112 ns |   152 ns | 0.74x |
+| `exec()`, the same string again   |          597 ns |   263 ns |  2.3x |
+| `exec()`, another string          |         1.25 µs |   272 ns |  4.6x |
+| `exec()`, named groups            |         1.28 µs |   436 ns |  2.9x |
+| `replace()` with a string         |          890 ns |   260 ns |  3.4x |
+| `replace()` with a function       |         2.46 µs |  2.10 µs |  1.2x |
+| `split()`                         |         1.22 µs |  1.01 µs |  1.2x |
+| `new RE2()`                       |         3.49 µs |  3.52 µs | 0.99x |
 | `RE2.Set`, 10,000 patterns        |          157 µs |    48 µs |  3.2x |
 
 Slower than node-re2 1.27.3:
