@@ -2,6 +2,8 @@ name: CI
 
 on:
   push:
+    # not for tags: the commit of a release has its own run, and the "Release" workflow tests it too
+    branches: ['**']
   pull_request:
 
 permissions:
