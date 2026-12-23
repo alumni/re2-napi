@@ -162,7 +162,8 @@ test('test GC releases the strings of the cache', t => {
         await tick();
       }
       const {heapUsed, external} = process.memoryUsage();
-      return heapUsed + external;
+      // the memory of WebAssembly is external in some versions of Node.js, and never shrinks
+      return heapUsed + (process.env.NAPI_RS_FORCE_WASI ? 0 : external);
     };
     (async () => {
       const re = new RE2('b', 'gu');
@@ -213,5 +214,37 @@ test('test a group between "$<" and ">" without named groups', t => {
       'xay'.replace(new RE2('(a)', 'u'), template),
       'xay'.replace(/(a)/u, template)
     );
+  }
+});
+
+test('strings keep a byte order mark', t => {
+  for (const length of [1, 12, 13, 14, 40, 5000]) {
+    const text = '\ufeff' + 'x'.repeat(length);
+    t.equal(new RE2('.+').exec(text)[0], text);
+    t.equal(new RE2('y').replace(text, ''), text);
+    t.equal(new RE2('.+').exec('\ufeff' + text)[0], '\ufeff' + text);
+  }
+});
+
+test('malformed UTF-8 in a template becomes replacement characters', t => {
+  const decoder = new TextDecoder('utf-8', {ignoreBOM: true});
+  for (const bytes of [
+    [0xc3],
+    [0xe2, 0x82],
+    [0xf0, 0x9f, 0x98],
+    [0xff],
+    [0x80]
+  ]) {
+    for (const length of [0, 11, 12, 13, 14, 15, 40]) {
+      const template = Buffer.from([...Buffer.alloc(length, 120), ...bytes]);
+      t.equal(
+        new RE2('a').replace('aé', template),
+        decoder.decode(template) + 'é'
+      );
+      t.equal(
+        new RE2('a').replace('éa', template),
+        'é' + decoder.decode(template)
+      );
+    }
   }
 });

@@ -17,6 +17,7 @@ crate-type = ["cdylib", "rlib"]
 napi-sys = { version = "3.4.1", features = ["napi10"] }
 
 [build-dependencies]
+napi-build = "2.8.0"
 cc = { version = "1.15", features = ["parallel"] }
 
 [profile.release]

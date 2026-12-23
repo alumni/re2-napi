@@ -153,6 +153,21 @@ fn main() {
             build.flag("-mmacosx-version-min=10.15");
             println!("cargo:rustc-link-lib=framework=CoreFoundation");
         }
+        "wasi" => {
+            napi_build::setup();
+            let sdk = env::var("WASI_SDK_PATH").expect("WASI_SDK_PATH must be set");
+            let libraries = format!("{sdk}/share/wasi-sysroot/lib/wasm32-wasip1");
+            println!("cargo:rustc-link-search={libraries}");
+            println!("cargo:rustc-link-search={libraries}/noeh");
+            println!("cargo:rustc-link-lib=static=c++abi");
+            build.flag("-fno-exceptions");
+            // Abseil refers to these, but RE2 does not need them
+            for feature in ["signal", "mman", "process-clocks", "getpid"] {
+                let name = feature.to_uppercase().replace('-', "_");
+                build.define(&format!("_WASI_EMULATED_{name}"), None);
+                println!("cargo:rustc-link-lib=wasi-emulated-{feature}");
+            }
+        }
         _ => {
             build.flag_if_supported("-pthread");
         }

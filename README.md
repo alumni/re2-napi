@@ -43,8 +43,16 @@ are in optional dependencies, so do not leave those out. There is one for each o
 
 ### Other systems
 
-Build the addon with Rust 1.88 or later and a C++20 compiler, see [Development](#development). Then
-use the directory: `npm install re2@file:../re2-napi`.
+On any other processor, npm installs a WebAssembly build instead: 0.3 MB, and its runtime
+[emnapi](https://github.com/toyobayashi/emnapi), 1.3 MB unpacked. It gives the same results, but it
+is slower, see [Speed](#speed), and it keeps the memory that the longest text needed.
+
+On x64 and arm64, npm cannot tell that it is needed, for example on FreeBSD. Ask for it with
+`cpu=wasm32` in the `.npmrc` of your project, or once with
+`npm install --cpu=wasm32 re2@npm:re2-napi`.
+
+For full speed, build the addon with Rust 1.88 or later and a C++20 compiler, see
+[Development](#development). Then use the directory: `npm install re2@file:../re2-napi`.
 
 ## Differences from node-re2
 
@@ -65,6 +73,10 @@ One quirk is the same on purpose: without the `g` and `y` flags, `exec()` still 
 
 In Bun, three tests of node-re2 fail. They expect a `RangeError` for strings that are too long for
 V8, but Bun allows strings four times as long.
+
+In the WebAssembly build, each worker thread has its own `RE2.unicodeWarningLevel`, and
+`RE2.toString()` shows JavaScript instead of `[native code]`. It can crash a program that embeds
+Node.js and ends one of several environments in the same V8 isolate. Worker threads are fine.
 
 ## Speed
 
@@ -96,6 +108,9 @@ The unreleased version of node-re2 (`b2e5045`) is faster with new short strings.
 `test()` takes the same time, `exec()` on strings is still 2.3x to 3.3x as fast, and `replace()` with a
 string or a template is slower: 0.7x.
 
+The WebAssembly build is slower than the native one: calls on short strings take 5 to 7 times as
+long, `new RE2()` 2.5 times, and long texts 1.5 times.
+
 ## Development
 
 ```sh
@@ -112,6 +127,8 @@ npm test
 | `npm test`               | Runs the tests of node-re2, and `tests/test-napi.mjs`           |
 | `npm run test:multi-env` | Tests several environments in one process                       |
 | `npm run test:bun`       | Runs the tests with Bun                                         |
+| `npm run build:wasm`     | Builds the WebAssembly fallback, on Linux                       |
+| `npm run test:wasm`      | Runs the tests with that                                        |
 | `npm run test:rust`      | Runs the unit tests in Rust                                     |
 | `npm run fuzz`           | Compares results with node-re2 on random patterns and texts     |
 | `npm run bench`          | Compares the speed with node-re2                                |
@@ -121,11 +138,16 @@ npm test
 `re2.js` loads the addon, which is Rust in `src/`. That calls RE2 through the C functions in
 `csrc/`. RE2 and Abseil are submodules in `vendor/`, and `build.rs` compiles them.
 
+`wasm/index.js` loads the WebAssembly build with [emnapi](https://github.com/toyobayashi/emnapi),
+which implements Node-API in JavaScript. Set `NAPI_RS_FORCE_WASI=1` to use it where there is a native
+binary too.
+
 ## Release
 
 `npm version patch` (or `minor`, `major`) makes a commit and a tag, and `git push --follow-tags`
 starts the "Release" workflow. It builds a package with a binary for each system,
-`@re2-napi/<system>`, and `re2-napi`, which has those as optional dependencies. It installs them on
+`@re2-napi/<system>`, one with the WebAssembly build, `@re2-napi/wasm32-wasip1`, and `re2-napi`,
+which has those as optional dependencies. It installs them on
 each system, runs the tests, and publishes them to npm. If it fails halfway, run it again: it skips
 what is on npm already.
 

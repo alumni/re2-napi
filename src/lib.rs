@@ -17,6 +17,7 @@ mod warning;
 use std::cell::OnceCell;
 use std::ffi::c_void;
 use std::rc::Rc;
+#[cfg(not(target_family = "wasm"))]
 use std::sync::Once;
 
 use napi_sys as sys;
@@ -107,10 +108,12 @@ pub unsafe extern "C" fn napi_register_module_v1(
     raw_env: sys::napi_env,
     raw_exports: sys::napi_value,
 ) -> sys::napi_value {
+    #[cfg(not(target_family = "wasm"))]
     static SETUP: Once = Once::new();
     // SAFETY: loads the Node-API functions before their first use. Forgetting the library keeps
     // them valid. The other pointers are valid by contract.
     unsafe {
+        #[cfg(not(target_family = "wasm"))]
         SETUP.call_once(|| std::mem::forget(sys::setup()));
 
         let data = Box::into_raw(Box::new(OnceCell::<EnvData>::new()));
@@ -129,4 +132,18 @@ pub unsafe extern "C" fn napi_register_module_v1(
         );
     }
     raw_exports
+}
+
+/// The entry point has another name in WebAssembly.
+///
+/// # Safety
+/// Only Node-API can call it.
+#[cfg(target_family = "wasm")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn napi_register_wasm_v1(
+    raw_env: sys::napi_env,
+    raw_exports: sys::napi_value,
+) -> sys::napi_value {
+    // SAFETY: the same contract
+    unsafe { napi_register_module_v1(raw_env, raw_exports) }
 }

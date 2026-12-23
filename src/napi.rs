@@ -69,6 +69,31 @@ impl<'a> Value<'a> {
     }
 }
 
+/// Text that the WebAssembly runtime decodes like Node.js does. By itself it expects short text to
+/// be valid, and it drops a byte order mark at the start of longer text.
+#[cfg(target_family = "wasm")]
+fn decodable(text: &[u8], is_ascii: bool) -> std::borrow::Cow<'_, [u8]> {
+    use std::borrow::Cow;
+
+    const MARK: &[u8] = "\u{feff}".as_bytes();
+    /// It decodes up to this size without a `TextDecoder`, which is what drops the mark.
+    const SHORT: usize = 16;
+
+    if is_ascii {
+        return Cow::Borrowed(text);
+    }
+    let text = match String::from_utf8_lossy(text) {
+        Cow::Borrowed(text) => Cow::Borrowed(text.as_bytes()),
+        Cow::Owned(text) => Cow::Owned(text.into_bytes()),
+    };
+    // only one mark is dropped
+    if text.len() > SHORT && text.starts_with(MARK) {
+        Cow::Owned([MARK, &text].concat())
+    } else {
+        text
+    }
+}
+
 impl<'a> Env<'a> {
     /// # Safety
     /// `raw` must be the environment of the running callback, which must outlive `'a`.
@@ -155,11 +180,14 @@ impl<'a> Env<'a> {
     /// Like [`Env::string`], for text that is known to be ASCII or not.
     #[inline]
     pub fn string_with(self, text: &[u8], is_ascii: bool) -> Result<Value<'a>> {
+        #[cfg(target_family = "wasm")]
+        let text = &*decodable(text, is_ascii);
         let mut raw = ptr::null_mut();
         let (data, size) = (text.as_ptr().cast(), text.len() as isize);
         // SAFETY: the text is valid for its size.
         let status = unsafe {
-            if is_ascii {
+            // the function of the WebAssembly runtime is slow, and it stops at a NUL character
+            if is_ascii && cfg!(not(target_family = "wasm")) {
                 sys::napi_create_string_latin1(self.raw, data, size, &mut raw)
             } else {
                 sys::napi_create_string_utf8(self.raw, data, size, &mut raw)
@@ -306,6 +334,41 @@ impl<'a> Env<'a> {
 
     // binary data
 
+    /// The size of an element of a typed array, 1 for any other view.
+    ///
+    /// The WebAssembly runtime reports the size of a typed array in elements, not in bytes.
+    fn element_size(self, view: Value<'a>) -> Result<usize> {
+        use sys::TypedarrayType as Type;
+
+        let mut found = false;
+        // SAFETY: the environment and the value are valid.
+        self.check(unsafe { sys::napi_is_typedarray(self.raw, view.raw, &mut found) })?;
+        if !found {
+            return Ok(1);
+        }
+        let mut kind = Type::uint8_array;
+        // SAFETY: the value is a typed array; the null pointers skip the other details.
+        self.check(unsafe {
+            sys::napi_get_typedarray_info(
+                self.raw,
+                view.raw,
+                &mut kind,
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+            )
+        })?;
+        Ok(match kind {
+            Type::int8_array | Type::uint8_array | Type::uint8_clamped_array => 1,
+            Type::int16_array | Type::uint16_array => 2,
+            Type::bigint64_array | Type::biguint64_array | Type::float64_array => 8,
+            Type::int32_array | Type::uint32_array | Type::float32_array => 4,
+            // napi-sys does not know Float16Array, the only other type
+            _ => 2,
+        })
+    }
+
     /// The memory of a view or an `ArrayBuffer`; `None` for anything else.
     ///
     /// # Safety
@@ -322,6 +385,9 @@ impl<'a> Env<'a> {
                 self.check(sys::napi_get_buffer_info(
                     self.raw, value.raw, &mut data, &mut size,
                 ))?;
+                if cfg!(target_family = "wasm") {
+                    size *= self.element_size(value)?;
+                }
             } else {
                 self.check(sys::napi_is_dataview(self.raw, value.raw, &mut found))?;
                 if found {
@@ -613,7 +679,16 @@ impl<'a> Env<'a> {
     }
 }
 
+// napi-sys loads the functions at run time, but WebAssembly imports them
+#[cfg(not(target_family = "wasm"))]
 type CreateError = unsafe fn(
+    sys::napi_env,
+    sys::napi_value,
+    sys::napi_value,
+    *mut sys::napi_value,
+) -> sys::napi_status;
+#[cfg(target_family = "wasm")]
+type CreateError = unsafe extern "C" fn(
     sys::napi_env,
     sys::napi_value,
     sys::napi_value,

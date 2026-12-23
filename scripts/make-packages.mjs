@@ -23,6 +23,8 @@ const cli = path.join(
 const napi = (...args) =>
   execFileSync(process.execPath, [cli, ...args], {cwd: root, stdio: 'inherit'});
 
+const WASM = 'wasm32-wasip1';
+
 // the first bytes of the files: ELF, Mach-O of 64 bits, and PE
 const MAGIC = {linux: '7f454c46', darwin: 'cffaedfe', win32: '4d5a'};
 // where the header has the type of the processor, and its value
@@ -34,6 +36,7 @@ const MACHINE = {
 
 const findProblem = (file, system) => {
   if (!fs.existsSync(file)) return 'is missing';
+  if (system === WASM) return null;
   const [platform, arch] = system.split('-');
   const data = fs.readFileSync(file);
   const machine = MACHINE[platform];
@@ -45,7 +48,7 @@ const findProblem = (file, system) => {
 
 const packageFile = inRoot('package.json');
 const original = fs.readFileSync(packageFile);
-const {version, napi: config} = readJson(packageFile);
+const {version, napi: config, devDependencies} = readJson(packageFile);
 const output = inRoot('packages');
 fs.rmSync(output, {recursive: true, force: true});
 fs.rmSync(inRoot('npm'), {recursive: true, force: true});
@@ -71,7 +74,8 @@ const pack = directory =>
 
 let isBroken = false;
 for (const system of systems) {
-  const name = `${config.binaryName}.${system}.node`;
+  const isWasm = system === WASM;
+  const name = `${config.binaryName}.${system}.${isWasm ? 'wasm' : 'node'}`;
   const problem = findProblem(inRoot('artifacts', name), system);
   console.log(`${problem ? '✗' : '✓'} ${name} ${problem ?? ''}`);
   if (problem) {
@@ -89,6 +93,25 @@ for (const system of systems) {
     fs.copyFileSync(inRoot(notice), path.join(directory, notice));
   }
   manifest.files.push(...notices);
+  if (isWasm) {
+    // npm installs it only where there is no native binary for the processor
+    manifest.cpu = ['!x64', '!arm64'];
+    manifest.main = 'index.js';
+    manifest.files = ['index.js', name, ...notices];
+    for (const field of ['browser', 'exports', 'module', 'types', 'type']) {
+      delete manifest[field];
+    }
+    manifest.dependencies = Object.fromEntries(
+      ['@emnapi/core', '@emnapi/runtime'].map(dependency => [
+        dependency,
+        devDependencies[dependency]
+      ])
+    );
+    fs.copyFileSync(
+      inRoot('wasm', 'index.js'),
+      path.join(directory, 'index.js')
+    );
+  }
   fs.writeFileSync(
     path.join(directory, 'README.md'),
     `# ${manifest.name}\n\nThe binary of [re2-napi](https://www.npmjs.com/package/re2-napi) for ${system}. Install \`re2-napi\` instead.\n`

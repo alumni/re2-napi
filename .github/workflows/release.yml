@@ -64,8 +64,28 @@ jobs:
           path: artifacts/
           if-no-files-found: error
 
+  build-wasm:
+    name: Build wasm32-wasip1
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build:wasm
+      - uses: actions/upload-artifact@v7
+        with:
+          name: binary-wasm
+          path: wasm/*.wasm
+          if-no-files-found: error
+
   pack:
-    needs: build
+    needs: [build, build-wasm]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -120,6 +140,8 @@ jobs:
           name: npm-packages
           path: packages
       - run: node scripts/test-package.mjs packages
+      - if: matrix.os == 'ubuntu-latest'
+        run: node scripts/test-package.mjs --wasm packages
 
   test-alpine:
     name: Test on Alpine ${{matrix.arch}}

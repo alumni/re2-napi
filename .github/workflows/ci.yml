@@ -56,6 +56,26 @@ jobs:
       - run: npm run build
       - run: npm run test:bun
 
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npm run build:wasm
+      - run: npm run test:wasm
+      - run: npm run fuzz -- --seconds 30
+        env:
+          NAPI_RS_FORCE_WASI: 1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm run test:wasm
+
   lint:
     runs-on: ubuntu-latest
     steps:

@@ -1,6 +1,9 @@
 node_modules/
 build/
 *.node
+*.wasm
+wasm/*
+!wasm/index.js
 npm/
 artifacts/
 packages/
