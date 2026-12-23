@@ -1,18 +1,29 @@
 // Builds the addon and puts it where re2.js looks for it.
 //
-// Run: node scripts/build.mjs [--debug] [--target <triple>]
+// With --prebuild, puts it in prebuilds/ for the npm package.
+//
+// Run: node scripts/build.mjs [--debug] [--target <triple> [--prebuild]]
 
 import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
+import {SYSTEMS} from './systems.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const {values: options} = parseArgs({
-  options: {debug: {type: 'boolean'}, target: {type: 'string'}}
+  options: {
+    debug: {type: 'boolean'},
+    target: {type: 'string'},
+    prebuild: {type: 'boolean'}
+  }
 });
+if (options.prebuild && !SYSTEMS[options.target]) {
+  console.error(`Use --target with one of: ${Object.keys(SYSTEMS).join(', ')}`);
+  process.exit(1);
+}
 
 const args = ['build', '--message-format=json-render-diagnostics'];
 if (!options.debug) args.push('--release');
@@ -52,7 +63,10 @@ if (!library) {
   process.exit(1);
 }
 
-const output = path.join(root, 'build', 'Release', 're2.node');
+const directory = options.prebuild
+  ? path.join('prebuilds', SYSTEMS[options.target])
+  : path.join('build', 'Release');
+const output = path.join(root, directory, 're2.node');
 fs.mkdirSync(path.dirname(output), {recursive: true});
 // remove it first: overwriting a library that a process has loaded crashes it
 fs.rmSync(output, {force: true});

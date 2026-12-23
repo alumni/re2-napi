@@ -22,8 +22,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      # this builds the addon too
       - run: npm ci
+      - run: npm run build
       - run: npm run verify-build
       - run: npm test
       - run: npm run test:multi-env
@@ -53,6 +53,7 @@ jobs:
         with:
           bun-version: 1.5.0
       - run: npm ci
+      - run: npm run build
       - run: npm run test:bun
 
   lint:

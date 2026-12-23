@@ -1,0 +1,7 @@
+# Node.js for Windows does not install the C++ runtime, so the addon must contain it.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
+
+# Without this, Rust cannot make a shared library for musl.
+[target.'cfg(target_env = "musl")']
+rustflags = ["-C", "target-feature=-crt-static"]

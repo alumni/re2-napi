@@ -1,7 +1,6 @@
 {
   "name": "re2-napi",
   "version": "0.1.0",
-  "private": true,
   "description": "Node-API bindings for RE2 written in Rust: a drop-in replacement for node-re2.",
   "homepage": "https://github.com/alumni/re2-napi#readme",
   "repository": {
@@ -15,23 +14,32 @@
   "main": "re2.js",
   "types": "re2.d.ts",
   "files": [
+    ".cargo/config.toml",
     "Cargo.lock",
     "Cargo.toml",
+    "THIRD-PARTY-LICENSES.md",
     "build.rs",
     "csrc",
     "lib",
+    "prebuilds",
     "re2.d.ts",
     "re2.js",
     "scripts/build.mjs",
+    "scripts/systems.mjs",
     "src",
-    "vendor/abseil-cpp/absl",
     "vendor/abseil-cpp/LICENSE",
+    "vendor/abseil-cpp/absl",
+    "vendor/re2/LICENSE",
     "vendor/re2/re2",
     "vendor/re2/util",
-    "vendor/re2/LICENSE"
+    "!vendor/**/*_test.cc",
+    "!vendor/**/*_benchmark.cc",
+    "!vendor/**/BUILD.bazel",
+    "!vendor/**/CMakeLists.txt",
+    "!vendor/re2/re2/testing",
+    "!vendor/re2/re2/fuzzing"
   ],
   "scripts": {
-    "install": "node scripts/build.mjs",
     "build": "node scripts/build.mjs",
     "build:dev": "node scripts/build.mjs --debug",
     "test": "tape6 --flags FO",
@@ -41,6 +49,8 @@
     "test:bun": "bun scripts/test-bun.mjs",
     "test:rust": "cargo test",
     "verify-build": "node scripts/verify-build.js",
+    "check-prebuilds": "node scripts/check-prebuilds.mjs",
+    "prepublishOnly": "npm run check-prebuilds",
     "bench": "node bench/compare.mjs",
     "fuzz": "node scripts/fuzz.mjs",
     "gen-unicode": "node scripts/gen-unicode-properties.mjs",
@@ -75,5 +85,9 @@
       "/tests/test-*.*js",
       "/tests/test-*.*ts"
     ]
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

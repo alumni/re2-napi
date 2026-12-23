@@ -1,16 +1,7 @@
 // @ts-self-types="./re2.d.ts"
 'use strict';
 
-// Node.js 20 crashes instead of refusing an addon that needs a later version
-if (!(process.versions.napi >= 10)) {
-  throw new Error(
-    `re2-napi needs Node-API 10 (Node.js 22.14 or later), but this is ${process.version}`
-  );
-}
-
-const RE2 = require('./build/Release/re2.node').create(
-  require('./lib/helpers.js')
-);
+const RE2 = require('./lib/load.js').create(require('./lib/helpers.js'));
 
 const setAliases = (object, dict) => {
   for (let [name, alias] of Object.entries(dict)) {

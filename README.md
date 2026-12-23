@@ -13,25 +13,13 @@ node-re2 needs a binary for each major version of Node.js, and does not run in B
 
 ## Use
 
-There are no prebuilt binaries and the package is not on npm yet. You need Rust 1.88 or later and
-a C++20 compiler.
-
-```sh
-git clone --recurse-submodules https://github.com/alumni/re2-napi.git
-cd re2-napi
-npm install # builds the addon
-npm pack --ignore-scripts
-```
-
 Install the package under the name `re2`, and existing code needs no change:
 
-```json
-{
-  "dependencies": {
-    "re2": "file:../re2-napi/re2-napi-0.1.0.tgz"
-  }
-}
+```sh
+npm install re2@npm:re2-napi
 ```
+
+Or use its own name, `re2-napi`, with `npm install re2-napi`.
 
 ```js
 const RE2 = require('re2');
@@ -41,8 +29,19 @@ new RE2('a(?<rest>b*)', 'u').exec('abbc').groups.rest; // 'bb'
 new RE2.Set(['^/users', '^/posts']).match('/posts/1'); // [1]
 ```
 
-The installation compiles RE2, so it needs its install script. If your npm blocks those, allow it
-for `re2`. See the [documentation of node-re2](https://github.com/uhop/node-re2#readme) for the API.
+See the [documentation of node-re2](https://github.com/uhop/node-re2#readme) for the API.
+
+The package has binaries for these systems, and needs no install script:
+
+| System                                  | x64 | arm64 |
+| --------------------------------------- | --- | ----- |
+| Linux with glibc 2.28 or later          | yes | yes   |
+| Linux with musl 1.2, for example Alpine | yes | yes   |
+| macOS 11 or later                       | yes | yes   |
+| Windows                                 | yes | yes   |
+
+For another system, install Rust 1.88 or later and a C++20 compiler, and build the addon in the
+installed package: `node node_modules/re2/scripts/build.mjs`.
 
 ## Differences from node-re2
 
@@ -96,6 +95,14 @@ string or a template is slower: 0.7x.
 
 ## Development
 
+```sh
+git clone --recurse-submodules https://github.com/alumni/re2-napi.git
+cd re2-napi
+npm install
+npm run build # needs Rust and a C++20 compiler
+npm test
+```
+
 | Command                  | What it does                                                    |
 | ------------------------ | --------------------------------------------------------------- |
 | `npm run build`          | Builds `build/Release/re2.node`                                 |
@@ -111,8 +118,28 @@ string or a template is slower: 0.7x.
 `re2.js` loads the addon, which is Rust in `src/`. That calls RE2 through the C functions in
 `csrc/`. RE2 and Abseil are submodules in `vendor/`, and `build.rs` compiles them.
 
+## Release
+
+`npm version patch` (or `minor`, `major`) makes a commit and a tag, and `git push --follow-tags`
+starts the "Release" workflow. That builds all binaries, installs the package on each system, runs
+the tests with it, and publishes it to npm.
+
+The workflow has no npm token. npm trusts it through
+[trusted publishing](https://docs.npmjs.com/trusted-publishers), which works only for a package
+that exists. So the first version needs these steps, once:
+
+1. Run the "Release" workflow by hand (`gh workflow run release.yml`) and download its artifact
+   `npm-package` (`gh run download --name npm-package`).
+2. `npm login`, then `npm publish ./re2-napi-0.1.0.tgz`.
+3. Trust the workflow:
+   `npm trust github re2-napi --file release.yml --repo alumni/re2-napi --allow-publish`. The next
+   release must follow within two days, or npm drops the trust and you must repeat this step.
+
+Do not push a tag `v0.1.0`: that version is on npm by then, and the workflow would fail.
+
 ## License
 
 BSD 3-Clause, the license of node-re2. This is a port of node-re2 by Eugene Lazutkin and its
 contributors; the tests, the types, and most of the benchmarks come from there. RE2 has a BSD license
-too, and Abseil has the Apache License 2.0.
+too, and Abseil has the Apache License 2.0. `THIRD-PARTY-LICENSES.md` has the licenses of everything
+in the binaries.

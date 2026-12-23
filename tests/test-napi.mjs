@@ -186,7 +186,7 @@ test('test GC releases the strings of the cache', t => {
 
 test('test a module that loads twice', t => {
   const require = createRequire(import.meta.url);
-  const addon = require('../build/Release/re2.node');
+  const addon = require('../lib/load.js');
   t.equal(addon.create(require('../lib/helpers.js')), RE2);
 });
 
