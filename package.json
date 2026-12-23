@@ -78,7 +78,7 @@
     "text processing",
     "PCRE alternative"
   ],
-  "license": "BSD-3-Clause",
+  "license": "MIT",
   "tape6": {
     "tests": [
       "/tests/test-*.*js",

@@ -164,7 +164,7 @@ works only for a package that exists. So a package for a new system needs these 
 
 ## License
 
-BSD 3-Clause, the license of node-re2. This is a port of node-re2 by Eugene Lazutkin and its
-contributors; the tests, the types, and most of the benchmarks come from there. RE2 has a BSD license
-too, and Abseil has the Apache License 2.0. `THIRD-PARTY-LICENSES.md` has the licenses of everything
-in the binaries.
+MIT. This is a port of [node-re2](https://github.com/uhop/node-re2) by Eugene Lazutkin and its
+contributors: the tests, the types, and most of the benchmarks come from there. Those parts keep
+their BSD 3-Clause license. RE2 has a BSD license too, and Abseil has the Apache License 2.0.
+`THIRD-PARTY-LICENSES.md` has the licenses of all of these, and of everything else in the binaries.
