@@ -111,6 +111,9 @@ impl Helpers {
         count: usize,
         item: impl Fn(Env<'a>, usize) -> Result<Value<'a>>,
     ) -> Result<Value<'a>> {
+        if count == 0 {
+            return env.empty_array(); // no items, so no setters
+        }
         let first = (0..count.min(CHUNK))
             .map(|index| item(env, index))
             .collect::<Result<Vec<_>>>()?;

@@ -195,3 +195,15 @@ test('test set maxMem raises compile ceiling', t => {
   t.equal(bigger.maxMem, 64 * 1024 * 1024);
   t.ok(bigger.test(patterns[0]));
 });
+
+test('test set without a match returns a new array', t => {
+  const set = new RE2.Set(['foo', 'bar'], 'u');
+  const first = set.match('nothing');
+  const second = set.match('nothing');
+  t.ok(Array.isArray(first));
+  t.equal(Object.getPrototypeOf(first), Array.prototype);
+  t.deepEqual(first, []);
+  first.push(1);
+  t.deepEqual(second, []);
+  t.deepEqual(set.match('nothing'), []);
+});

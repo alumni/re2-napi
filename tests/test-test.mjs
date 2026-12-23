@@ -193,3 +193,22 @@ test('test test sticky', t => {
   t.ok(re2.test('Hello world, how are you?'));
   t.equal(re2.lastIndex, 6);
 });
+
+test('test many objects in any order', t => {
+  const count = 50;
+  let list = Array.from({length: count}, (_, i) => new RE2(`^${i}$`, 'u'));
+  const isRight = (i, j) => list[i].test(String(j)) === (i === j);
+  let errors = 0;
+  for (let i = 0; i < count; ++i) {
+    for (let j = 0; j < count; ++j) {
+      if (!isRight(j, i)) ++errors; // another object for each call
+    }
+    for (let j = 0; j < count; ++j) {
+      if (!isRight(i, j)) ++errors; // the same object again
+    }
+  }
+  t.equal(errors, 0);
+  t.throws(() => list[0].test.call({}, '0'));
+  t.throws(() => list[0].test.call(RE2.prototype, '0'));
+  t.ok(list[0].test('0'));
+});

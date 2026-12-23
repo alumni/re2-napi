@@ -161,6 +161,8 @@ fn main() {
             println!("cargo:rustc-link-search={libraries}/noeh");
             println!("cargo:rustc-link-lib=static=c++abi");
             build.flag("-fno-exceptions");
+            build.flag("-msimd128"); // also in .cargo/config.toml
+            build.file("csrc/memchr.cc");
             // Abseil refers to these, but RE2 does not need them
             for feature in ["signal", "mman", "process-clocks", "getpid"] {
                 let name = feature.to_uppercase().replace('-', "_");

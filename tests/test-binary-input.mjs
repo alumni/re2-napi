@@ -142,3 +142,52 @@ test('binary input: getUtf16Length', t => {
   t.equal(RE2.getUtf16Length(u8.buffer.slice(0)), 4);
   t.equal(RE2.getUtf16Length('not binary'), -1);
 });
+
+test('binary input: small views of a large buffer', t => {
+  const memory = new Uint8Array(1 << 20).fill(0x2e);
+  memory.set(enc.encode('abc'), 5000);
+  memory.set(enc.encode('XY'), 9000);
+  const text = memory.subarray(5000, 5003);
+  const template = memory.subarray(9000, 9002);
+
+  t.equal(new RE2('b').exec(text).index, 1);
+  t.equal(new RE2('b').replace(text, template).toString(), 'aXYc');
+  t.equal(new RE2('.*').exec(text)[0].toString(), 'abc');
+
+  // every call sees the present content
+  memory[5001] = 0x7a;
+  t.notOk(new RE2('b').test(text));
+  t.equal(new RE2('z').replace(text, template).toString(), 'aXYc');
+
+  // a long text, and a short one after it
+  t.equal(new RE2('X').search(memory), 9000);
+  t.equal(new RE2('z').replace(memory, template).length, memory.length + 1);
+  t.equal(new RE2('z').search(text), 1);
+});
+
+test('binary input: views with wide elements and an offset', t => {
+  const {buffer} = enc.encode('--------abcdefgh');
+  const views = [Uint16Array, Int32Array, Float64Array, BigInt64Array];
+  for (const View of views) {
+    const view = new View(buffer, 8, 8 / View.BYTES_PER_ELEMENT);
+    const result = new RE2('^abcdefg(h)$').exec(view);
+    t.ok(result, View.name);
+    t.equal(result.index, 0, View.name);
+  }
+  t.equal(new RE2('h').search(new DataView(buffer, 8)), 7);
+  t.equal(
+    new RE2('a').replace(new DataView(buffer, 8), new Uint16Array(buffer, 14))
+      .length,
+    9
+  );
+});
+
+test('binary input: detached memory is empty', t => {
+  for (const View of [Uint8Array, Uint16Array, DataView]) {
+    const {buffer} = enc.encode('abcd');
+    const view = new View(buffer);
+    structuredClone(buffer, {transfer: [buffer]});
+    t.ok(new RE2('^$').test(view), View.name);
+    t.notOk(new RE2('a').test(view), View.name);
+  }
+});

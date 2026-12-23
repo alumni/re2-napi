@@ -2,6 +2,10 @@
 [target.'cfg(all(windows, target_env = "msvc"))']
 rustflags = ["-C", "target-feature=+crt-static"]
 
+# Every supported version of Node.js has the vector instructions of WebAssembly.
+[target.wasm32-wasip1]
+rustflags = ["-C", "target-feature=+simd128"]
+
 # Without this, Rust cannot make a shared library for musl.
 [target.'cfg(target_env = "musl")']
 rustflags = ["-C", "target-feature=-crt-static"]

@@ -50,8 +50,9 @@ pub unsafe fn binary_data<'b>(
 }
 
 pub fn is_binary<'a>(env: Env<'a>, data: &EnvData, value: Value<'a>) -> Result<bool> {
-    // SAFETY: the bytes are not used.
-    Ok(unsafe { binary_data(env, data, value) }?.is_some())
+    Ok(env.kind(value)? == Kind::Object
+        && (env.has_binary_data(value)?
+            || env.kind(data.helpers.view(env, value)?)? == Kind::Object))
 }
 
 /// Converts anything but binary data to a string, as `String()` does. It can run JavaScript.

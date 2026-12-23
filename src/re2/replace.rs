@@ -329,12 +329,15 @@ pub fn replace<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
 
     // ECMA-262 order: these conversions can run JavaScript, so they precede the reading
     let value = to_subject(env, call.data, call.args[0])?;
-    let has_replacer = env.kind(replacement)? == Kind::Function;
+    let kind = env.kind(replacement)?;
+    let has_replacer = kind == Kind::Function;
     let mut use_buffers = false;
     let mut template = Vec::new();
     let mut is_binary_template = false;
     if has_replacer {
         use_buffers = uses_buffers(env, replacement)?;
+    } else if kind == Kind::String {
+        template = env.utf8(replacement)?;
     } else if is_binary(env, call.data, replacement)? {
         is_binary_template = true;
     } else {
@@ -364,7 +367,9 @@ pub fn replace<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
         let parts = parse_template(template, re2.regex.group_count(), &re2.regex.names);
         let limit = result_limit(subject, call.data);
         let mut result = Vec::new();
-        if can_exceed(limit, subject, template, &parts) {
+        if !can_exceed(limit, subject, template, &parts) {
+            result.reserve(subject.bytes.len() + template.len());
+        } else {
             // measure first, or a small input could take a lot of memory before it fails
             let mut budget = Budget { used: 0, limit };
             replace_with_template(&mut budget, re2, subject.bytes, start.byte, &parts);

@@ -512,3 +512,25 @@ test('test replace keeps NUL characters in a string result', t => {
     );
   }
 });
+
+test('test replace keeps templates and results of any length', t => {
+  const re = new RE2('b', 'u');
+  for (const ch of ['x', 'é', '中', '😀']) {
+    // the length in UTF-8 passes through every value around 256
+    for (let count = 56; count < 260; ++count) {
+      const text = ch.repeat(count);
+      for (const template of [text, 'x' + text]) {
+        const expected = 'a' + template + 'c';
+        if (
+          'abc'.replace(re, template) !== expected ||
+          'abc'.replace(re, () => template) !== expected
+        ) {
+          t.fail(`${count} times ${ch}`);
+        }
+      }
+    }
+  }
+  const surrogate = 'x'.repeat(251) + '\ud83d';
+  t.equal('abc'.replace(re, surrogate + 'y'), `a${'x'.repeat(251)}\ufffdyc`);
+  t.equal('abc'.replace(re, ''), 'ac');
+});

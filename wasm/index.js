@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {webcrypto} = require('node:crypto');
+const {types} = require('node:util');
 const {instantiateAddonSync} = require('@emnapi/core');
 const {getDefaultContext} = require('@emnapi/runtime');
 
@@ -14,6 +15,10 @@ const view = () => new DataView(memory.buffer);
 const SUCCESS = 0;
 const BAD_FILE = 8;
 const NOT_SUPPORTED = 52;
+
+// statuses of Node-API
+const INVALID_ARGUMENT = 1;
+const GENERIC_FAILURE = 9;
 
 // The system calls that the C++ library needs. RE2 does no input or output, so this is enough,
 // and it does not need `node:wasi`, which prints a warning.
@@ -65,14 +70,90 @@ const system = {
   poll_oneoff: () => NOT_SUPPORTED
 };
 
+const context = getDefaultContext();
+let native; // the exports of the WebAssembly module
+
+// These run no code of the user, unlike the properties of a value.
+const getterOf = (prototype, name) =>
+  Object.getOwnPropertyDescriptor(prototype, name).get;
+const gettersOf = prototype => ({
+  buffer: getterOf(prototype, 'buffer'),
+  byteOffset: getterOf(prototype, 'byteOffset'),
+  byteLength: getterOf(prototype, 'byteLength')
+});
+const {isView} = ArrayBuffer;
+const {apply} = Reflect;
+const {isDataView} = types;
+const dataViewGetters = gettersOf(DataView.prototype);
+const typedArrayGetters = gettersOf(
+  Object.getPrototypeOf(Uint8Array.prototype)
+);
+
+// The bytes of a view, undefined if there are none or its memory is detached.
+const bytesOf = value => {
+  const getters = isDataView(value) ? dataViewGetters : typedArrayGetters;
+  try {
+    const size = apply(getters.byteLength, value, []);
+    if (!size) return undefined;
+    const buffer = apply(getters.buffer, value, []);
+    return new Uint8Array(buffer, apply(getters.byteOffset, value, []), size);
+  } catch {
+    return undefined;
+  }
+};
+
+// Memory for copies of views. A call uses two views at most: the text and the replacement of
+// `replace()`. So the blocks take turns, and a copy lasts until the second one after it.
+const KEPT_SIZE = 65536;
+const blocks = [
+  {pointer: 0, size: 0},
+  {pointer: 0, size: 0}
+];
+
+const copyToBlock = bytes => {
+  const block = blocks[0];
+  blocks.reverse();
+  // a block for a long text is not kept for a short one
+  if (block.size < bytes.length || block.size > KEPT_SIZE) {
+    native.free(block.pointer);
+    block.size = Math.max(bytes.length, 1024);
+    block.pointer = native.malloc(block.size) >>> 0;
+    if (!block.pointer) block.size = 0;
+  }
+  if (block.pointer) {
+    new Uint8Array(memory.buffer, block.pointer, bytes.length).set(bytes);
+  }
+  return block.pointer;
+};
+
+// The function of emnapi copies all memory behind a view: for a small `Buffer` that is the whole
+// pool of Node.js. It also reports the size of a typed array in elements, not in bytes.
+const napi_get_buffer_info = (env, handle, data, size) => {
+  const value = context.jsValueFromNapiValue(handle);
+  if (!isView(value)) return INVALID_ARGUMENT;
+  const bytes = bytesOf(value);
+  const pointer = bytes ? copyToBlock(bytes) : 0;
+  if (bytes && !pointer) return GENERIC_FAILURE;
+  view().setUint32(data >>> 0, pointer, true);
+  view().setUint32(size >>> 0, bytes ? bytes.length : 0, true);
+  return SUCCESS;
+};
+
 const file = path.join(__dirname, 're2.wasm32-wasip1.wasm');
-const {addonModule} = instantiateAddonSync(fs.readFileSync(file), {
-  context: getDefaultContext(),
+const {addonModule, instance} = instantiateAddonSync(fs.readFileSync(file), {
+  context,
   overwriteImports: imports => ({
     ...imports,
-    env: {...imports.env, ...imports.napi, ...imports.emnapi, memory},
+    env: {
+      ...imports.env,
+      ...imports.napi,
+      ...imports.emnapi,
+      napi_get_buffer_info,
+      memory
+    },
     wasi_snapshot_preview1: system
   })
 });
 
+native = instance.exports;
 module.exports = addonModule.exports;

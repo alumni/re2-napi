@@ -324,6 +324,16 @@ impl<'a> Env<'a> {
 
     /// Copies a string as UTF-8.
     pub fn utf8(self, value: Value<'a>) -> Result<Vec<u8>> {
+        // one call is enough for a short string, because it need not be measured
+        const SHORT: usize = 256;
+        const MAX_CHAR: usize = 4;
+        let mut short = [MaybeUninit::uninit(); SHORT];
+        let text = self.write_utf8(value, &mut short)?;
+        // with space left for the NUL and for any other character, nothing was cut off
+        if text.len() + MAX_CHAR < SHORT {
+            return Ok(text.to_vec());
+        }
+
         let size = self.utf8_length(value)?;
         let mut text = Vec::with_capacity(size + 1);
         let written = self.write_utf8(value, text.spare_capacity_mut())?.len();
@@ -334,39 +344,21 @@ impl<'a> Env<'a> {
 
     // binary data
 
-    /// The size of an element of a typed array, 1 for any other view.
-    ///
-    /// The WebAssembly runtime reports the size of a typed array in elements, not in bytes.
-    fn element_size(self, view: Value<'a>) -> Result<usize> {
-        use sys::TypedarrayType as Type;
-
+    /// Tells if [`Env::binary_data`] would find something, without a look at the memory.
+    pub fn has_binary_data(self, value: Value<'a>) -> Result<bool> {
         let mut found = false;
-        // SAFETY: the environment and the value are valid.
-        self.check(unsafe { sys::napi_is_typedarray(self.raw, view.raw, &mut found) })?;
-        if !found {
-            return Ok(1);
+        for check in [
+            sys::napi_is_buffer as Check,
+            sys::napi_is_dataview as Check,
+            sys::napi_is_arraybuffer as Check,
+        ] {
+            // SAFETY: the environment and the value are valid.
+            self.check(unsafe { check(self.raw, value.raw, &mut found) })?;
+            if found {
+                break;
+            }
         }
-        let mut kind = Type::uint8_array;
-        // SAFETY: the value is a typed array; the null pointers skip the other details.
-        self.check(unsafe {
-            sys::napi_get_typedarray_info(
-                self.raw,
-                view.raw,
-                &mut kind,
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null_mut(),
-            )
-        })?;
-        Ok(match kind {
-            Type::int8_array | Type::uint8_array | Type::uint8_clamped_array => 1,
-            Type::int16_array | Type::uint16_array => 2,
-            Type::bigint64_array | Type::biguint64_array | Type::float64_array => 8,
-            Type::int32_array | Type::uint32_array | Type::float32_array => 4,
-            // napi-sys does not know Float16Array, the only other type
-            _ => 2,
-        })
+        Ok(found)
     }
 
     /// The memory of a view or an `ArrayBuffer`; `None` for anything else.
@@ -385,9 +377,6 @@ impl<'a> Env<'a> {
                 self.check(sys::napi_get_buffer_info(
                     self.raw, value.raw, &mut data, &mut size,
                 ))?;
-                if cfg!(target_family = "wasm") {
-                    size *= self.element_size(value)?;
-                }
             } else {
                 self.check(sys::napi_is_dataview(self.raw, value.raw, &mut found))?;
                 if found {
@@ -428,6 +417,10 @@ impl<'a> Env<'a> {
         self.make(|out| unsafe {
             sys::napi_get_named_property(self.raw, object.raw, name.as_ptr(), out)
         })
+    }
+
+    pub fn empty_array(self) -> Result<Value<'a>> {
+        self.make(|out| unsafe { sys::napi_create_array(self.raw, out) })
     }
 
     pub fn array_length(self, array: Value<'a>) -> Result<u32> {
@@ -577,9 +570,10 @@ impl<'a> Env<'a> {
     /// The native object of `object`, or `None` if it has none of this type.
     #[inline]
     pub fn unwrap<T: Wrapped>(self, object: Value<'a>, registry: &Registry<T>) -> Option<&'a T> {
-        // most calls use the object of the call before, and napi_unwrap() is slow
+        // most calls use the object of the call before, and napi_unwrap() is slow; but in a loop
+        // over many objects this check would only add to it
         let last = registry.last.get();
-        if !last.is_null() {
+        if registry.is_repeating.get() && !last.is_null() {
             let mut raw = ptr::null_mut();
             let mut same = false;
             // SAFETY: `last` is live, because forget() clears it. Its reference is weak, so the
@@ -608,7 +602,8 @@ impl<'a> Env<'a> {
             let status = sys::napi_unwrap(self.raw, object.raw, &mut data);
             if status == Status::napi_ok && registry.live.borrow().contains(&data.addr()) {
                 let holder = data.cast::<Holder<T>>();
-                registry.last.set(holder);
+                let previous = registry.last.replace(holder);
+                registry.is_repeating.set(ptr::eq(previous, holder));
                 Some(&(*holder).native)
             } else {
                 None
@@ -681,6 +676,10 @@ impl<'a> Env<'a> {
 
 // napi-sys loads the functions at run time, but WebAssembly imports them
 #[cfg(not(target_family = "wasm"))]
+type Check = unsafe fn(sys::napi_env, sys::napi_value, *mut bool) -> sys::napi_status;
+#[cfg(target_family = "wasm")]
+type Check = unsafe extern "C" fn(sys::napi_env, sys::napi_value, *mut bool) -> sys::napi_status;
+#[cfg(not(target_family = "wasm"))]
 type CreateError = unsafe fn(
     sys::napi_env,
     sys::napi_value,
@@ -716,6 +715,8 @@ pub struct Registry<T: Wrapped> {
     live: RefCell<HashSet<usize, BuildHasherDefault<AddressHasher>>>,
     /// The last object that [`Env::unwrap`] found, null if there is none.
     last: Cell<*const Holder<T>>,
+    /// The last call that needed `napi_unwrap()` found the same object as the one before it.
+    is_repeating: Cell<bool>,
 }
 
 impl<T: Wrapped> Default for Registry<T> {
@@ -723,6 +724,7 @@ impl<T: Wrapped> Default for Registry<T> {
         Registry {
             live: RefCell::default(),
             last: Cell::new(ptr::null()),
+            is_repeating: Cell::new(false),
         }
     }
 }
