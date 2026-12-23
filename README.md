@@ -31,7 +31,8 @@ new RE2.Set(['^/users', '^/posts']).match('/posts/1'); // [1]
 
 See the [documentation of node-re2](https://github.com/uhop/node-re2#readme) for the API.
 
-The package has binaries for these systems, and needs no install script:
+npm installs only the binary for your system, about 0.6 MB, and runs no install script. The binaries
+are in optional dependencies, so do not leave those out. There is one for each of these systems:
 
 | System                                  | x64 | arm64 |
 | --------------------------------------- | --- | ----- |
@@ -40,8 +41,10 @@ The package has binaries for these systems, and needs no install script:
 | macOS 11 or later                       | yes | yes   |
 | Windows                                 | yes | yes   |
 
-For another system, install Rust 1.88 or later and a C++20 compiler, and build the addon in the
-installed package: `node node_modules/re2/scripts/build.mjs`.
+### Other systems
+
+Build the addon with Rust 1.88 or later and a C++20 compiler, see [Development](#development). Then
+use the directory: `npm install re2@file:../re2-napi`.
 
 ## Differences from node-re2
 
@@ -105,7 +108,7 @@ npm test
 
 | Command                  | What it does                                                    |
 | ------------------------ | --------------------------------------------------------------- |
-| `npm run build`          | Builds `build/Release/re2.node`                                 |
+| `npm run build`          | Builds `re2.<system>.node` with napi-rs                         |
 | `npm test`               | Runs the tests of node-re2, and `tests/test-napi.mjs`           |
 | `npm run test:multi-env` | Tests several environments in one process                       |
 | `npm run test:bun`       | Runs the tests with Bun                                         |
@@ -121,21 +124,21 @@ npm test
 ## Release
 
 `npm version patch` (or `minor`, `major`) makes a commit and a tag, and `git push --follow-tags`
-starts the "Release" workflow. That builds all binaries, installs the package on each system, runs
-the tests with it, and publishes it to npm.
+starts the "Release" workflow. It builds a package with a binary for each system,
+`@re2-napi/<system>`, and `re2-napi`, which has those as optional dependencies. It installs them on
+each system, runs the tests, and publishes them to npm. If it fails halfway, run it again: it skips
+what is on npm already.
 
 The workflow has no npm token. npm trusts it through
-[trusted publishing](https://docs.npmjs.com/trusted-publishers), which works only for a package
-that exists. So the first version needs these steps, once:
+[trusted publishing](https://docs.npmjs.com/trusted-publishers), which each package needs, and which
+works only for a package that exists. So a package for a new system needs these steps, once:
 
 1. Run the "Release" workflow by hand (`gh workflow run release.yml`) and download its artifact
-   `npm-package` (`gh run download --name npm-package`).
-2. `npm login`, then `npm publish ./re2-napi-0.1.0.tgz`.
-3. Trust the workflow:
-   `npm trust github re2-napi --file release.yml --repo alumni/re2-napi --allow-publish`. The next
+   (`gh run download --name npm-packages --dir packages`).
+2. `npm login`, then `scripts/publish-packages.sh packages`.
+3. For each new package:
+   `npm trust github <package> --file release.yml --repo alumni/re2-napi --allow-publish`. The next
    release must follow within two days, or npm drops the trust and you must repeat this step.
-
-Do not push a tag `v0.1.0`: that version is on npm by then, and the workflow would fail.
 
 ## License
 

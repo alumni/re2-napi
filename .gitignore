@@ -1,5 +1,8 @@
 node_modules/
 build/
-prebuilds/
+*.node
+npm/
+artifacts/
+packages/
 target/
 *.tgz

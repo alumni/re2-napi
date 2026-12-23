@@ -1,7 +1,7 @@
 name: Release
 
-# Builds the npm package with binaries for all systems, installs it on each, and for a tag
-# publishes it. A manual run stops before that: the package is in its artifact `npm-package`.
+# Builds `re2-napi` and a package with a binary for each system, installs them on each, and for a
+# tag publishes them. A manual run stops before that: they are in its artifact `npm-packages`.
 on:
   push:
     tags: ['v*']
@@ -47,6 +47,7 @@ jobs:
         with:
           node-version: 26
           package-manager-cache: false
+      - run: npm ci --ignore-scripts
       - if: matrix.libc
         run: scripts/prebuild-linux.sh ${{matrix.libc}}
       - if: matrix.targets
@@ -54,12 +55,12 @@ jobs:
         run: |
           for target in ${{matrix.targets}}; do
             rustup target add "$target"
-            node scripts/build.mjs --target "$target" --prebuild
+            npm run build -- --target "$target" --output-dir artifacts
           done
       - uses: actions/upload-artifact@v7
         with:
-          name: prebuild-${{matrix.name}}
-          path: prebuilds/
+          name: binary-${{matrix.name}}
+          path: artifacts/
           if-no-files-found: error
 
   pack:
@@ -68,7 +69,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          submodules: true
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
@@ -79,18 +79,18 @@ jobs:
         run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
       - uses: actions/download-artifact@v8
         with:
-          pattern: prebuild-*
-          path: prebuilds
+          pattern: binary-*
+          path: artifacts
           merge-multiple: true
-      - run: npm run check-prebuilds
-      - run: npm pack
+      - run: npm ci --ignore-scripts
+      - run: node scripts/make-packages.mjs
       - uses: actions/upload-artifact@v7
         with:
-          name: npm-package
-          path: '*.tgz'
+          name: npm-packages
+          path: packages/
           if-no-files-found: error
 
-  # installs the package like a user does, without Rust and without install scripts
+  # installs the packages like a user does, without Rust and without install scripts
   test:
     name: Test on ${{matrix.os}} ${{matrix.arch}}
     needs: pack
@@ -116,9 +116,9 @@ jobs:
           package-manager-cache: false
       - uses: actions/download-artifact@v8
         with:
-          name: npm-package
-          path: package
-      - run: node scripts/test-package.mjs package
+          name: npm-packages
+          path: packages
+      - run: node scripts/test-package.mjs packages
 
   test-alpine:
     name: Test on Alpine ${{matrix.arch}}
@@ -136,9 +136,9 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
-          name: npm-package
-          path: package
-      - run: docker run --rm -v "$PWD:/work" -w /work node:22-alpine node scripts/test-package.mjs package
+          name: npm-packages
+          path: packages
+      - run: docker run --rm -v "$PWD:/work" -w /work node:22-alpine node scripts/test-package.mjs packages
 
   publish:
     needs: [test, test-alpine]
@@ -149,6 +149,9 @@ jobs:
       # npm trusts this workflow, so there is no token: https://docs.npmjs.com/trusted-publishers
       id-token: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 26
@@ -156,6 +159,6 @@ jobs:
           package-manager-cache: false
       - uses: actions/download-artifact@v8
         with:
-          name: npm-package
-          path: package
-      - run: npm publish ./package/*.tgz
+          name: npm-packages
+          path: packages
+      - run: scripts/publish-packages.sh packages

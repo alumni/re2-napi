@@ -14,34 +14,27 @@
   "main": "re2.js",
   "types": "re2.d.ts",
   "files": [
-    ".cargo/config.toml",
-    "Cargo.lock",
-    "Cargo.toml",
     "THIRD-PARTY-LICENSES.md",
-    "build.rs",
-    "csrc",
     "lib",
-    "prebuilds",
     "re2.d.ts",
-    "re2.js",
-    "scripts/build.mjs",
-    "scripts/systems.mjs",
-    "src",
-    "vendor/abseil-cpp/LICENSE",
-    "vendor/abseil-cpp/absl",
-    "vendor/re2/LICENSE",
-    "vendor/re2/re2",
-    "vendor/re2/util",
-    "!vendor/**/*_test.cc",
-    "!vendor/**/*_benchmark.cc",
-    "!vendor/**/BUILD.bazel",
-    "!vendor/**/CMakeLists.txt",
-    "!vendor/re2/re2/testing",
-    "!vendor/re2/re2/fuzzing"
+    "re2.js"
   ],
+  "napi": {
+    "binaryName": "re2",
+    "targets": [
+      "x86_64-unknown-linux-gnu",
+      "aarch64-unknown-linux-gnu",
+      "x86_64-unknown-linux-musl",
+      "aarch64-unknown-linux-musl",
+      "x86_64-apple-darwin",
+      "aarch64-apple-darwin",
+      "x86_64-pc-windows-msvc",
+      "aarch64-pc-windows-msvc"
+    ]
+  },
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "build:dev": "node scripts/build.mjs --debug",
+    "build": "napi build --platform --release --no-js",
+    "build:dev": "napi build --platform --no-js",
     "test": "tape6 --flags FO",
     "test:seq": "tape6-seq --flags FO",
     "test:proc": "tape6-proc --flags FO",
@@ -49,8 +42,7 @@
     "test:bun": "bun scripts/test-bun.mjs",
     "test:rust": "cargo test",
     "verify-build": "node scripts/verify-build.js",
-    "check-prebuilds": "node scripts/check-prebuilds.mjs",
-    "prepublishOnly": "npm run check-prebuilds",
+    "prepublishOnly": "node -e \"console.error('Use the Release workflow: this directory has no binaries'); process.exit(1)\"",
     "bench": "node bench/compare.mjs",
     "fuzz": "node scripts/fuzz.mjs",
     "gen-unicode": "node scripts/gen-unicode-properties.mjs",
@@ -59,6 +51,7 @@
     "lint:fix": "prettier --write *.js *.ts lib/ tests/ bench/ scripts/ && cargo fmt"
   },
   "devDependencies": {
+    "@napi-rs/cli": "^3.13.0",
     "@types/node": "^26.6.12",
     "@unicode/unicode-17.0.0": "^2.1.1",
     "nano-benchmark": "^1.3.0",
