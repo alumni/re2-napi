@@ -81,44 +81,43 @@ Node.js and ends one of several environments in the same V8 isolate. Worker thre
 ## Speed
 
 `npm run bench` compares this package with node-re2. These are results for short strings, on an
-AMD Ryzen 7 7840HS with Linux and Node.js 26.15.1, with the `performance`
-power profile, as medians of five runs:
+AMD Ryzen 7 7840HS with Linux and Node.js 26.15.1, with the `performance` power
+profile, as medians of five runs:
 
 | Call                              | node-re2 1.27.3 | re2-napi | Speed |
 | --------------------------------- | --------------: | -------: | ----: |
-| `test()`, the same string again   |           60 ns |   116 ns | 0.52x |
-| `test()`, another string          |          654 ns |   120 ns |  5.5x |
-| `search()`, the same string again |          112 ns |   153 ns | 0.73x |
-| `exec()`, the same string again   |          573 ns |   248 ns |  2.3x |
-| `exec()`, another string          |         1.23 µs |   255 ns |  4.8x |
-| `exec()`, named groups            |         1.25 µs |   427 ns |  2.9x |
-| `replace()` with a string         |          883 ns |   395 ns |  2.2x |
-| `replace()` with a function       |         2.39 µs |  2.27 µs |  1.1x |
-| `split()`                         |         1.19 µs |  1.05 µs |  1.1x |
-| `new RE2()`                       |         3.37 µs |  3.39 µs | 0.99x |
-| `RE2.Set`, 10,000 patterns        |          141 µs |    55 µs |  2.6x |
+| `test()`, the same string again   |           61 ns |   102 ns | 0.60x |
+| `test()`, another string          |          691 ns |   111 ns |  6.2x |
+| `search()`, the same string again |          113 ns |   189 ns | 0.60x |
+| `exec()`, the same string again   |          573 ns |   244 ns |  2.3x |
+| `exec()`, another string          |         1.21 µs |   257 ns |  4.7x |
+| `exec()`, named groups            |         1.23 µs |   397 ns |  3.1x |
+| `replace()` with a string         |          852 ns |   251 ns |  3.4x |
+| `replace()` with a function       |         2.37 µs |  2.03 µs |  1.2x |
+| `split()`                         |         1.24 µs |   964 ns |  1.3x |
+| `new RE2()`                       |         3.43 µs |  3.25 µs | 1.05x |
+| `RE2.Set`, 10,000 patterns        |          157 µs |    48 µs |  3.2x |
 
 Slower than node-re2 1.27.3:
 
-- Calls that build no result, on a string or a buffer that node-re2 has just seen: 0.45x to 0.85x.
+- Calls that build no result, on a string or a buffer that node-re2 has just seen: 0.6x to 0.85x.
   A call through Node-API has a fixed cost that direct access to V8 does not have.
-- A pattern that fails to compile: 0.6x.
-- `lastIndex`: 0.79x.
-- `split()` of a long text into single characters: 0.81x.
+- `lastIndex`: 0.84x.
+- `split()` of a long text into single characters: 0.82x.
 
-The unreleased version of node-re2 (`767a16d`) is faster with new short strings. Compared with that,
-`test()` with a new string takes a little longer (0.8x), but `exec()` on short strings is still 2.1x to
-3.1x as fast. These are slower: `replace()` with a string or a template (0.7x), `RE2.Set` with
-thousands of patterns (0.75x to 0.9x), and matching with thousands of `RE2` objects (0.6x).
+The unreleased version of node-re2 (`767a16d`) is faster with short strings. Compared with that,
+`test()` on strings and `RE2.Set` with thousands of patterns take about the same time, `replace()`
+with a string is 1.1x as fast, and `exec()` on short strings is still 2.5x to 3.4x as fast. These are
+slower: `replace()` with a template (0.9x), `test()` on a buffer (0.8x), `lastIndex` (0.8x), and
+matching with thousands of `RE2` objects (0.75x).
 
 The WebAssembly build is slower than the native one:
 
-- Calls on short strings take 3 to 8 times as long, and reading `lastIndex` or `source` 13 to 15
+- Calls on short strings take 3 to 9 times as long, and reading `lastIndex` or `source` 13 to 16
   times.
 - `new RE2()` takes twice as long.
-- Long texts take up to 8 times as long, and `exec()` with a match deep in the text 15 to 19
-  times.
-- Calls with a `Buffer` take much longer: about 100 times for `test()`, and 17 times for `exec()`.
+- Long texts take up to 8 times as long.
+- `test()` on a `Buffer` takes 9 to 13 times as long, and `exec()` 3 times.
 
 ## Development
 
