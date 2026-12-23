@@ -13,23 +13,20 @@ node-re2 needs a binary for each major version of Node.js, and does not run in B
 
 ## Use
 
-Install the package under the name `re2`, and existing code needs no change:
-
 ```sh
-npm install re2@npm:re2-napi
+npm install re2-napi
 ```
 
-Or use its own name, `re2-napi`, with `npm install re2-napi`.
-
 ```js
-const RE2 = require('re2');
+const RE2 = require('re2-napi'); // or: import RE2 from 're2-napi'
 
 new RE2('a(?<rest>b*)', 'u').exec('abbc').groups.rest; // 'bb'
 'abbc'.replace(new RE2('b', 'g'), 'x'); // 'axxc'
 new RE2.Set(['^/users', '^/posts']).match('/posts/1'); // [1]
 ```
 
-See the [documentation of node-re2](https://github.com/uhop/node-re2#readme) for the API.
+See the [documentation of node-re2](https://github.com/uhop/node-re2#readme) for the API. To switch
+from node-re2, replace `re2` with `re2-napi` in your imports.
 
 npm installs only the binary for your system, about 0.6 MB, and runs no install script. The binaries
 are in optional dependencies, so do not leave those out. There is one for each of these systems:
@@ -49,10 +46,26 @@ is slower, see [Speed](#speed), and it keeps the memory that the longest text ne
 
 On x64 and arm64, npm cannot tell that it is needed, for example on FreeBSD. Ask for it with
 `cpu=wasm32` in the `.npmrc` of your project, or once with
-`npm install --cpu=wasm32 re2@npm:re2-napi`.
+`npm install --cpu=wasm32 re2-napi`.
 
 For full speed, build the addon with Rust 1.88 or later and a C++20 compiler, see
-[Development](#development). Then use the directory: `npm install re2@file:../re2-napi`.
+[Development](#development). Then install the directory: `npm install ../re2-napi`.
+
+### Dependencies that use `re2`
+
+Only if one of your dependencies loads `re2` itself, and you want it to use this package, add an
+override to the `package.json` of your project, and run `npm install`:
+
+```json
+{
+  "overrides": {
+    "re2": "npm:re2-napi@^0.2.2"
+  }
+}
+```
+
+If `re2` is an optional peer dependency there, npm does not install it on its own. Then add the
+override, and also run `npm install re2@npm:re2-napi@^0.2.2`.
 
 ## Differences from node-re2
 
