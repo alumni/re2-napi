@@ -58,9 +58,9 @@ override to the `package.json` of your project, and run `npm install`:
 
 ```json
 {
-  "overrides": {
-    "re2": "npm:re2-napi@^0.2.2"
-  }
+    "overrides": {
+        "re2": "npm:re2-napi@^0.2.2"
+    }
 }
 ```
 

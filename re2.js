@@ -4,38 +4,38 @@
 const RE2 = require('./lib/load.js').create(require('./lib/helpers.js'));
 
 const setAliases = (object, dict) => {
-  for (let [name, alias] of Object.entries(dict)) {
-    Object.defineProperty(
-      object,
-      alias,
-      Object.getOwnPropertyDescriptor(object, name)
-    );
-  }
+    for (let [name, alias] of Object.entries(dict)) {
+        Object.defineProperty(
+            object,
+            alias,
+            Object.getOwnPropertyDescriptor(object, name),
+        );
+    }
 };
 
 setAliases(RE2.prototype, {
-  match: Symbol.match,
-  search: Symbol.search,
-  replace: Symbol.replace,
-  split: Symbol.split
+    match: Symbol.match,
+    search: Symbol.search,
+    replace: Symbol.replace,
+    split: Symbol.split,
 });
 
 RE2.prototype[Symbol.matchAll] = function* (str) {
-  if (!this.global)
-    throw TypeError(
-      'String.prototype.matchAll() is called with a non-global RE2 argument'
-    );
+    if (!this.global)
+        throw TypeError(
+            'String.prototype.matchAll() is called with a non-global RE2 argument',
+        );
 
-  str = String(str);
-  const re = new RE2(this);
-  re.lastIndex = this.lastIndex;
-  for (;;) {
-    const result = re.exec(str);
-    if (!result) break;
-    if (!result[0])
-      re.lastIndex += str.codePointAt(re.lastIndex) > 0xffff ? 2 : 1;
-    yield result;
-  }
+    str = String(str);
+    const re = new RE2(this);
+    re.lastIndex = this.lastIndex;
+    for (;;) {
+        const result = re.exec(str);
+        if (!result) break;
+        if (!result[0])
+            re.lastIndex += str.codePointAt(re.lastIndex) > 0xffff ? 2 : 1;
+        yield result;
+    }
 };
 
 module.exports = RE2;

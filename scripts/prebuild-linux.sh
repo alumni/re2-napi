@@ -8,32 +8,32 @@ set -eu
 arch=$(uname -m)
 root=$(cd "$(dirname "$0")/.." && pwd)
 case "$1" in
-  gnu)
-    image=quay.io/pypa/manylinux_2_28_$arch
-    # the image has no Node.js, but the one of this system works there
-    node=$(dirname "$(dirname "$(node -p process.execPath)")")
-    ;;
-  musl)
-    image=quay.io/pypa/musllinux_1_2_$arch
-    node=
-    ;;
-  *)
-    echo "Usage: $0 gnu|musl [docker|podman]" >&2
-    exit 1
-    ;;
+    gnu)
+        image=quay.io/pypa/manylinux_2_28_$arch
+        # the image has no Node.js, but the one of this system works there
+        node=$(dirname "$(dirname "$(node -p process.execPath)")")
+        ;;
+    musl)
+        image=quay.io/pypa/musllinux_1_2_$arch
+        node=
+        ;;
+    *)
+        echo "Usage: $0 gnu|musl [docker|podman]" >&2
+        exit 1
+        ;;
 esac
 
 mkdir -p "$root/artifacts"
 # the container only reads the sources, and writes nothing but the binary
 "${2:-docker}" run --rm \
-  -v "$root:/source:ro" -v "$root/artifacts:/output" ${node:+-v "$node:/node:ro"} \
-  -e "TARGET=$arch-unknown-linux-$1" "$image" sh -euc '
-    if [ -d /node ]; then PATH=/node/bin:$PATH; else apk add -q nodejs; fi
-    curl -sSf https://sh.rustup.rs | sh -s -- -qy --profile minimal
-    . "$HOME/.cargo/env"
-    # napi-rs looks for a cross-linker for this target, but the container has the right system
-    export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=cc
-    cd /source
-    node node_modules/@napi-rs/cli/dist/cli.js build --platform --release --no-js \
-      --target "$TARGET" --target-dir /tmp/target --output-dir /output -- --locked
-  '
+    -v "$root:/source:ro" -v "$root/artifacts:/output" ${node:+-v "$node:/node:ro"} \
+    -e "TARGET=$arch-unknown-linux-$1" "$image" sh -euc '
+        if [ -d /node ]; then PATH=/node/bin:$PATH; else apk add -q nodejs; fi
+        curl -sSf https://sh.rustup.rs | sh -s -- -qy --profile minimal
+        . "$HOME/.cargo/env"
+        # napi-rs looks for a cross-linker for this target, but the container has the right system
+        export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=cc
+        cd /source
+        node node_modules/@napi-rs/cli/dist/cli.js build --platform --release --no-js \
+            --target "$TARGET" --target-dir /tmp/target --output-dir /output -- --locked
+    '

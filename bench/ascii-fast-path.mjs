@@ -12,7 +12,7 @@
 // The amplifier is a match deep in a long string: the slow path scans the
 // whole prefix to convert the match index, the fast path returns it directly.
 
-import {RE2} from '../re2.js';
+import { RE2 } from '../re2.js';
 
 // --- Deep single match in a long string -------------------------------------
 const L = 200_000;
@@ -23,17 +23,17 @@ const reExec = new RE2('NEEDLE'); // non-global: converts index 0 -> match start
 
 // --- Many matches drained with a /g loop ------------------------------------
 const GAP = 99,
-  K = 2000;
+    K = 2000;
 const asciiMany = ('a'.repeat(GAP) + 'M').repeat(K); // K matches across ~200k chars
 const nonAsciiMany = '€' + asciiMany;
 
 const reGlobal = new RE2('M', 'g');
 
-const drain = str => {
-  reGlobal.lastIndex = 0;
-  let count = 0;
-  while (reGlobal.exec(str) !== null) ++count;
-  return count;
+const drain = (str) => {
+    reGlobal.lastIndex = 0;
+    let count = 0;
+    while (reGlobal.exec(str) !== null) ++count;
+    return count;
 };
 
 // --- Short string control (fast path should be a wash here) -----------------
@@ -41,46 +41,46 @@ const asciiShort = 'aaaaaNEEDLE';
 const nonAsciiShort = '€' + asciiShort;
 
 export default {
-  'exec deep — ASCII': n => {
-    const out = [];
-    for (let i = 0; i < n; ++i) {
-      out.pop();
-      out.push(reExec.exec(asciiLong));
-    }
-    return out;
-  },
-  'exec deep — 1 non-ASCII': n => {
-    const out = [];
-    for (let i = 0; i < n; ++i) {
-      out.pop();
-      out.push(reExec.exec(nonAsciiLong));
-    }
-    return out;
-  },
-  'drain /g — ASCII': n => {
-    let count = 0;
-    for (let i = 0; i < n; ++i) count += drain(asciiMany);
-    return count;
-  },
-  'drain /g — 1 non-ASCII': n => {
-    let count = 0;
-    for (let i = 0; i < n; ++i) count += drain(nonAsciiMany);
-    return count;
-  },
-  'exec short — ASCII': n => {
-    const out = [];
-    for (let i = 0; i < n; ++i) {
-      out.pop();
-      out.push(reExec.exec(asciiShort));
-    }
-    return out;
-  },
-  'exec short — 1 non-ASCII': n => {
-    const out = [];
-    for (let i = 0; i < n; ++i) {
-      out.pop();
-      out.push(reExec.exec(nonAsciiShort));
-    }
-    return out;
-  }
+    'exec deep — ASCII': (n) => {
+        const out = [];
+        for (let i = 0; i < n; ++i) {
+            out.pop();
+            out.push(reExec.exec(asciiLong));
+        }
+        return out;
+    },
+    'exec deep — 1 non-ASCII': (n) => {
+        const out = [];
+        for (let i = 0; i < n; ++i) {
+            out.pop();
+            out.push(reExec.exec(nonAsciiLong));
+        }
+        return out;
+    },
+    'drain /g — ASCII': (n) => {
+        let count = 0;
+        for (let i = 0; i < n; ++i) count += drain(asciiMany);
+        return count;
+    },
+    'drain /g — 1 non-ASCII': (n) => {
+        let count = 0;
+        for (let i = 0; i < n; ++i) count += drain(nonAsciiMany);
+        return count;
+    },
+    'exec short — ASCII': (n) => {
+        const out = [];
+        for (let i = 0; i < n; ++i) {
+            out.pop();
+            out.push(reExec.exec(asciiShort));
+        }
+        return out;
+    },
+    'exec short — 1 non-ASCII': (n) => {
+        const out = [];
+        for (let i = 0; i < n; ++i) {
+            out.pop();
+            out.push(reExec.exec(nonAsciiShort));
+        }
+        return out;
+    },
 };

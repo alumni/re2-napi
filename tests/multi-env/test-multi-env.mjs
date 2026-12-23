@@ -1,7 +1,7 @@
 import test from 'tape-six';
-import {spawnSync} from 'node:child_process';
-import {createRequire} from 'node:module';
-import {fileURLToPath} from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 // An embedder, such as Electron, can run more than one Node.js environment in
 // one isolate, and free each environment when it ends. The harness in
@@ -15,33 +15,33 @@ const supported = major > 26 || (major === 26 && minor >= 11);
 const re2Path = fileURLToPath(new URL('../../re2.js', import.meta.url));
 const harnessDir = fileURLToPath(new URL('./', import.meta.url));
 const harnessPath = fileURLToPath(
-  new URL('./build/Release/multi_env.node', import.meta.url)
+    new URL('./build/Release/multi_env.node', import.meta.url),
 );
 const ENVIRONMENTS = 5;
 
 let built = false;
 const buildHarness = () => {
-  if (built) return;
-  const nodeGyp = createRequire(import.meta.url).resolve(
-    'node-gyp/bin/node-gyp.js'
-  );
-  const child = spawnSync(process.execPath, [nodeGyp, 'rebuild'], {
-    cwd: harnessDir,
-    encoding: 'utf8'
-  });
-  if (child.status !== 0) {
-    throw new Error(
-      'Cannot build the harness:\n' + child.stdout + child.stderr
+    if (built) return;
+    const nodeGyp = createRequire(import.meta.url).resolve(
+        'node-gyp/bin/node-gyp.js',
     );
-  }
-  built = true;
+    const child = spawnSync(process.execPath, [nodeGyp, 'rebuild'], {
+        cwd: harnessDir,
+        encoding: 'utf8',
+    });
+    if (child.status !== 0) {
+        throw new Error(
+            'Cannot build the harness:\n' + child.stdout + child.stderr,
+        );
+    }
+    built = true;
 };
 
 // runs the source in new environments, one at a time, and counts their
 // contexts that GC does not collect
-const countLeakedContexts = source => {
-  buildHarness();
-  const script = `
+const countLeakedContexts = (source) => {
+    buildHarness();
+    const script = `
     const {getHeapStatistics} = require('node:v8');
     const {run} = require(${JSON.stringify(harnessPath)});
     const countContexts = () => getHeapStatistics().number_of_native_contexts;
@@ -64,30 +64,30 @@ const countLeakedContexts = source => {
       process.stdout.write(String(countContexts() - before));
     })();
   `;
-  const child = spawnSync(process.execPath, ['--expose-gc', '-e', script], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'inherit']
-  });
-  return {status: child.status, leaked: Number(child.stdout)};
+    const child = spawnSync(process.execPath, ['--expose-gc', '-e', script], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    return { status: child.status, leaked: Number(child.stdout) };
 };
 
 // tests
 
 const testIfSupported = supported ? test : test.skip;
 
-testIfSupported('test environments without RE2 release their contexts', t => {
-  const {status, leaked} = countLeakedContexts("return 'aaa';");
-  t.equal(status, 0);
-  t.equal(leaked, 0);
+testIfSupported('test environments without RE2 release their contexts', (t) => {
+    const { status, leaked } = countLeakedContexts("return 'aaa';");
+    t.equal(status, 0);
+    t.equal(leaked, 0);
 });
 
-testIfSupported('test environments with RE2 release their contexts', t => {
-  const {status, leaked} = countLeakedContexts(`
+testIfSupported('test environments with RE2 release their contexts', (t) => {
+    const { status, leaked } = countLeakedContexts(`
     const RE2 = require('module').createRequire(${JSON.stringify(re2Path)})(
       ${JSON.stringify(re2Path)}
     );
     return new RE2('a+').exec('caaat')[0];
   `);
-  t.equal(status, 0);
-  t.equal(leaked, 0);
+    t.equal(status, 0);
+    t.equal(leaked, 0);
 });

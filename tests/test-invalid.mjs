@@ -1,43 +1,43 @@
 import test from 'tape-six';
-import {RE2} from '../re2.js';
+import { RE2 } from '../re2.js';
 
 // tests
 
-test('invalid', t => {
-  let threw;
+test('invalid', (t) => {
+    let threw;
 
-  // Backreferences
-  threw = false;
-  try {
-    new RE2(/(a)\1/);
-  } catch (e) {
-    threw = true;
-    t.ok(e instanceof SyntaxError);
-    t.equal(e.message, 'invalid escape sequence: \\1');
-  }
-  t.ok(threw);
+    // Backreferences
+    threw = false;
+    try {
+        new RE2(/(a)\1/);
+    } catch (e) {
+        threw = true;
+        t.ok(e instanceof SyntaxError);
+        t.equal(e.message, 'invalid escape sequence: \\1');
+    }
+    t.ok(threw);
 
-  // Lookahead assertions
+    // Lookahead assertions
 
-  // Positive
-  threw = false;
-  try {
-    new RE2(/a(?=b)/);
-  } catch (e) {
-    threw = true;
-    t.ok(e instanceof SyntaxError);
-    t.equal(e.message, 'invalid perl operator: (?=');
-  }
-  t.ok(threw);
+    // Positive
+    threw = false;
+    try {
+        new RE2(/a(?=b)/);
+    } catch (e) {
+        threw = true;
+        t.ok(e instanceof SyntaxError);
+        t.equal(e.message, 'invalid perl operator: (?=');
+    }
+    t.ok(threw);
 
-  // Negative
-  threw = false;
-  try {
-    new RE2(/a(?!b)/);
-  } catch (e) {
-    threw = true;
-    t.ok(e instanceof SyntaxError);
-    t.equal(e.message, 'invalid perl operator: (?!');
-  }
-  t.ok(threw);
+    // Negative
+    threw = false;
+    try {
+        new RE2(/a(?!b)/);
+    } catch (e) {
+        threw = true;
+        t.ok(e instanceof SyntaxError);
+        t.equal(e.message, 'invalid perl operator: (?!');
+    }
+    t.ok(threw);
 });

@@ -1,134 +1,143 @@
 // What this addon does in its own way, because Node-API differs from V8.
 
-import {spawnSync} from 'node:child_process';
-import {createRequire} from 'node:module';
-import {fileURLToPath} from 'node:url';
-import {runInNewContext} from 'node:vm';
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import test from 'tape-six';
-import {RE2} from '../re2.js';
+import { RE2 } from '../re2.js';
 
 const re2Path = fileURLToPath(new URL('../re2.js', import.meta.url));
 
 // An object that another addon wrapped. The binary of node-re2 works only in the version of
 // Node.js that installed it, and never in Bun.
 const makeForeign = () => {
-  if (process.versions.bun) return [];
-  try {
-    const NodeRE2 = createRequire(import.meta.url)('re2');
-    return [new NodeRE2('a', 'u')];
-  } catch (error) {
-    if (error.code === 'ERR_DLOPEN_FAILED') return [];
-    throw error;
-  }
+    if (process.versions.bun) return [];
+    try {
+        const NodeRE2 = createRequire(import.meta.url)('re2');
+        return [new NodeRE2('a', 'u')];
+    } catch (error) {
+        if (error.code === 'ERR_DLOPEN_FAILED') return [];
+        throw error;
+    }
 };
 
-const isIllegal = fn => {
-  try {
-    fn();
-  } catch (error) {
-    return error instanceof TypeError;
-  }
-  return false;
+const isIllegal = (fn) => {
+    try {
+        fn();
+    } catch (error) {
+        return error instanceof TypeError;
+    }
+    return false;
 };
 
-test('test methods reject other receivers', t => {
-  const re = new RE2('a', 'u');
-  const set = new RE2.Set(['a'], 'u');
-  const receivers = [
-    ...makeForeign(),
-    undefined,
-    null,
-    1,
-    'a',
-    {},
-    () => {},
-    /a/,
-    Buffer.from('a'),
-    RE2.prototype
-  ];
-  for (const name of ['exec', 'test', 'match', 'replace', 'search', 'split']) {
-    for (const receiver of [...receivers, set]) {
-      t.ok(isIllegal(() => RE2.prototype[name].call(receiver, 'a', 'b')));
+test('test methods reject other receivers', (t) => {
+    const re = new RE2('a', 'u');
+    const set = new RE2.Set(['a'], 'u');
+    const receivers = [
+        ...makeForeign(),
+        undefined,
+        null,
+        1,
+        'a',
+        {},
+        () => {},
+        /a/,
+        Buffer.from('a'),
+        RE2.prototype,
+    ];
+    for (const name of [
+        'exec',
+        'test',
+        'match',
+        'replace',
+        'search',
+        'split',
+    ]) {
+        for (const receiver of [...receivers, set]) {
+            t.ok(isIllegal(() => RE2.prototype[name].call(receiver, 'a', 'b')));
+        }
     }
-  }
-  for (const name of ['test', 'match', 'toString']) {
-    for (const receiver of [...receivers, re]) {
-      t.ok(isIllegal(() => RE2.Set.prototype[name].call(receiver, 'a')));
+    for (const name of ['test', 'match', 'toString']) {
+        for (const receiver of [...receivers, re]) {
+            t.ok(isIllegal(() => RE2.Set.prototype[name].call(receiver, 'a')));
+        }
     }
-  }
 });
 
-test('test properties of other receivers are undefined', t => {
-  const set = new RE2.Set(['a'], 'u');
-  const getter = (object, name) =>
-    Object.getOwnPropertyDescriptor(object, name).get;
-  for (const receiver of [undefined, null, 1, {}, /a/g, set]) {
-    t.equal(getter(RE2.prototype, 'global').call(receiver), undefined);
-    t.equal(getter(RE2.prototype, 'lastIndex').call(receiver), undefined);
-  }
-  t.equal(getter(RE2.Set.prototype, 'size').call(new RE2('a')), undefined);
-  const {set: setLastIndex} = Object.getOwnPropertyDescriptor(
-    RE2.prototype,
-    'lastIndex'
-  );
-  t.ok(isIllegal(() => setLastIndex.call(set, 1)));
-});
-
-test('test properties are inherited', t => {
-  const derived = Object.create(new RE2('a', 'gu'));
-  t.equal(derived.source, 'a');
-  t.equal(derived.flags, 'gu');
-  class Derived extends RE2 {}
-  const re = new Derived('b', 'u');
-  t.ok(re instanceof RE2);
-  t.equal(re.source, 'b');
-  t.ok(re.test('abc'));
-});
-
-test('test calls that alternate between objects', t => {
-  const list = Array.from({length: 50}, (_, i) => new RE2(`^${i}$`, 'gu'));
-  for (let round = 0; round < 3; ++round) {
-    for (const [i, re] of list.entries()) {
-      re.lastIndex = 0;
-      t.ok(re.test(String(i)));
-      t.equal(re.source, `^${i}$`);
+test('test properties of other receivers are undefined', (t) => {
+    const set = new RE2.Set(['a'], 'u');
+    const getter = (object, name) =>
+        Object.getOwnPropertyDescriptor(object, name).get;
+    for (const receiver of [undefined, null, 1, {}, /a/g, set]) {
+        t.equal(getter(RE2.prototype, 'global').call(receiver), undefined);
+        t.equal(getter(RE2.prototype, 'lastIndex').call(receiver), undefined);
     }
-  }
+    t.equal(getter(RE2.Set.prototype, 'size').call(new RE2('a')), undefined);
+    const { set: setLastIndex } = Object.getOwnPropertyDescriptor(
+        RE2.prototype,
+        'lastIndex',
+    );
+    t.ok(isIllegal(() => setLastIndex.call(set, 1)));
 });
 
-test('test a RegExp from another realm', t => {
-  const re = new RE2(runInNewContext('/a.c/gis'));
-  t.equal(re.source, 'a.c');
-  t.equal(re.flags, 'gisu');
-  t.ok(new RE2.Set([runInNewContext('/a/iu')]).test('A'));
+test('test properties are inherited', (t) => {
+    const derived = Object.create(new RE2('a', 'gu'));
+    t.equal(derived.source, 'a');
+    t.equal(derived.flags, 'gu');
+    class Derived extends RE2 {}
+    const re = new Derived('b', 'u');
+    t.ok(re instanceof RE2);
+    t.equal(re.source, 'b');
+    t.ok(re.test('abc'));
 });
 
-test('test more groups than fit in one call', t => {
-  for (const count of [7, 8, 9, 85, 86, 255, 256, 257, 600]) {
-    const text = 'a'.repeat(count);
-    const native = new RegExp('(a)'.repeat(count) + '(b)?', 'du').exec(text);
-    const actual = new RE2('(a)'.repeat(count) + '(b)?', 'du').exec(text);
-    t.deepEqual([...actual], [...native]);
-    t.deepEqual([...actual.indices], [...native.indices]);
-    t.equal(actual.length, count + 2);
-  }
-  const named = new RE2('(a)'.repeat(300) + '(?<last>b)', 'u');
-  let groups;
-  ('a'.repeat(300) + 'b').replace(named, (...args) => {
-    groups = args.at(-1);
-    return '';
-  });
-  t.equal(groups.last, 'b');
+test('test calls that alternate between objects', (t) => {
+    const list = Array.from({ length: 50 }, (_, i) => new RE2(`^${i}$`, 'gu'));
+    for (let round = 0; round < 3; ++round) {
+        for (const [i, re] of list.entries()) {
+            re.lastIndex = 0;
+            t.ok(re.test(String(i)));
+            t.equal(re.source, `^${i}$`);
+        }
+    }
 });
 
-test('test more items than fit in one call', t => {
-  const text = 'a,'.repeat(5000);
-  t.deepEqual(text.split(new RE2(',', 'u')), text.split(','));
-  t.deepEqual(text.match(new RE2('a', 'gu')), text.match(/a/gu));
+test('test a RegExp from another realm', (t) => {
+    const re = new RE2(runInNewContext('/a.c/gis'));
+    t.equal(re.source, 'a.c');
+    t.equal(re.flags, 'gisu');
+    t.ok(new RE2.Set([runInNewContext('/a/iu')]).test('A'));
 });
 
-test('test patched built-ins do not break the helpers', t => {
-  const script = `
+test('test more groups than fit in one call', (t) => {
+    for (const count of [7, 8, 9, 85, 86, 255, 256, 257, 600]) {
+        const text = 'a'.repeat(count);
+        const native = new RegExp('(a)'.repeat(count) + '(b)?', 'du').exec(
+            text,
+        );
+        const actual = new RE2('(a)'.repeat(count) + '(b)?', 'du').exec(text);
+        t.deepEqual([...actual], [...native]);
+        t.deepEqual([...actual.indices], [...native.indices]);
+        t.equal(actual.length, count + 2);
+    }
+    const named = new RE2('(a)'.repeat(300) + '(?<last>b)', 'u');
+    let groups;
+    ('a'.repeat(300) + 'b').replace(named, (...args) => {
+        groups = args.at(-1);
+        return '';
+    });
+    t.equal(groups.last, 'b');
+});
+
+test('test more items than fit in one call', (t) => {
+    const text = 'a,'.repeat(5000);
+    t.deepEqual(text.split(new RE2(',', 'u')), text.split(','));
+    t.deepEqual(text.match(new RE2('a', 'gu')), text.match(/a/gu));
+});
+
+test('test patched built-ins do not break the helpers', (t) => {
+    const script = `
     const RE2 = require(${JSON.stringify(re2Path)});
     const {stdout} = process; // Node.js needs the original built-ins to make it
     const fail = () => { throw new Error('patched'); };
@@ -145,15 +154,15 @@ test('test patched built-ins do not break the helpers', t => {
     const set = new RE2.Set([/a/u, 'c']).match('ac');
     stdout.write([index, groups.x, indices[0][1], parts.length, set.length].join());
   `;
-  const child = spawnSync(process.execPath, ['-e', script], {
-    encoding: 'utf8'
-  });
-  t.equal(child.stderr, '');
-  t.equal(child.stdout, '1,b,2,2,2');
+    const child = spawnSync(process.execPath, ['-e', script], {
+        encoding: 'utf8',
+    });
+    t.equal(child.stderr, '');
+    t.equal(child.stdout, '1,b,2,2,2');
 });
 
-test('test GC releases the strings of the cache', t => {
-  const script = `
+test('test GC releases the strings of the cache', (t) => {
+    const script = `
     const RE2 = require(${JSON.stringify(re2Path)});
     const tick = () => new Promise(resolve => setImmediate(resolve));
     const measure = async () => {
@@ -178,73 +187,76 @@ test('test GC releases the strings of the cache', t => {
       process.stdout.write([after - before < size / 2, count].join());
     })();
   `;
-  const child = spawnSync(process.execPath, ['--expose-gc', '-e', script], {
-    encoding: 'utf8'
-  });
-  t.equal(child.stderr, '');
-  t.equal(child.stdout, 'true,5000');
+    const child = spawnSync(process.execPath, ['--expose-gc', '-e', script], {
+        encoding: 'utf8',
+    });
+    t.equal(child.stderr, '');
+    t.equal(child.stdout, 'true,5000');
 });
 
-test('test a module that loads twice', t => {
-  const require = createRequire(import.meta.url);
-  const addon = require('../lib/load.js');
-  t.equal(addon.create(require('../lib/helpers.js')), RE2);
+test('test a module that loads twice', (t) => {
+    const require = createRequire(import.meta.url);
+    const addon = require('../lib/load.js');
+    t.equal(addon.create(require('../lib/helpers.js')), RE2);
 });
 
-test('test lastIndex inside a surrogate pair', t => {
-  const text = '\u{1F600}bcb';
-  const re = new RE2('b|c', 'gu');
-  re.lastIndex = 1;
-  const found = [...text.matchAll(re)].map(({index}) => index);
-  t.deepEqual(found, [2, 3, 4]);
-  const sticky = new RE2('b', 'uy');
-  for (const method of ['test', 'exec', 'match']) {
-    sticky.lastIndex = 1;
-    t.ok(sticky[method](text));
-    t.equal(sticky.lastIndex, 3);
-  }
-  sticky.lastIndex = 1;
-  t.equal(text.replace(sticky, 'x'), '\u{1F600}xcb');
-  t.equal(sticky.lastIndex, 3);
-});
-
-test('test a group between "$<" and ">" without named groups', t => {
-  for (const template of ['$<$1>', '$<[$1]$<x>', '$<$1']) {
-    t.equal(
-      'xay'.replace(new RE2('(a)', 'u'), template),
-      'xay'.replace(/(a)/u, template)
-    );
-  }
-});
-
-test('strings keep a byte order mark', t => {
-  for (const length of [1, 12, 13, 14, 40, 5000]) {
-    const text = '\ufeff' + 'x'.repeat(length);
-    t.equal(new RE2('.+').exec(text)[0], text);
-    t.equal(new RE2('y').replace(text, ''), text);
-    t.equal(new RE2('.+').exec('\ufeff' + text)[0], '\ufeff' + text);
-  }
-});
-
-test('malformed UTF-8 in a template becomes replacement characters', t => {
-  const decoder = new TextDecoder('utf-8', {ignoreBOM: true});
-  for (const bytes of [
-    [0xc3],
-    [0xe2, 0x82],
-    [0xf0, 0x9f, 0x98],
-    [0xff],
-    [0x80]
-  ]) {
-    for (const length of [0, 11, 12, 13, 14, 15, 40]) {
-      const template = Buffer.from([...Buffer.alloc(length, 120), ...bytes]);
-      t.equal(
-        new RE2('a').replace('aé', template),
-        decoder.decode(template) + 'é'
-      );
-      t.equal(
-        new RE2('a').replace('éa', template),
-        'é' + decoder.decode(template)
-      );
+test('test lastIndex inside a surrogate pair', (t) => {
+    const text = '\u{1F600}bcb';
+    const re = new RE2('b|c', 'gu');
+    re.lastIndex = 1;
+    const found = [...text.matchAll(re)].map(({ index }) => index);
+    t.deepEqual(found, [2, 3, 4]);
+    const sticky = new RE2('b', 'uy');
+    for (const method of ['test', 'exec', 'match']) {
+        sticky.lastIndex = 1;
+        t.ok(sticky[method](text));
+        t.equal(sticky.lastIndex, 3);
     }
-  }
+    sticky.lastIndex = 1;
+    t.equal(text.replace(sticky, 'x'), '\u{1F600}xcb');
+    t.equal(sticky.lastIndex, 3);
+});
+
+test('test a group between "$<" and ">" without named groups', (t) => {
+    for (const template of ['$<$1>', '$<[$1]$<x>', '$<$1']) {
+        t.equal(
+            'xay'.replace(new RE2('(a)', 'u'), template),
+            'xay'.replace(/(a)/u, template),
+        );
+    }
+});
+
+test('strings keep a byte order mark', (t) => {
+    for (const length of [1, 12, 13, 14, 40, 5000]) {
+        const text = '\ufeff' + 'x'.repeat(length);
+        t.equal(new RE2('.+').exec(text)[0], text);
+        t.equal(new RE2('y').replace(text, ''), text);
+        t.equal(new RE2('.+').exec('\ufeff' + text)[0], '\ufeff' + text);
+    }
+});
+
+test('malformed UTF-8 in a template becomes replacement characters', (t) => {
+    const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
+    for (const bytes of [
+        [0xc3],
+        [0xe2, 0x82],
+        [0xf0, 0x9f, 0x98],
+        [0xff],
+        [0x80],
+    ]) {
+        for (const length of [0, 11, 12, 13, 14, 15, 40]) {
+            const template = Buffer.from([
+                ...Buffer.alloc(length, 120),
+                ...bytes,
+            ]);
+            t.equal(
+                new RE2('a').replace('aé', template),
+                decoder.decode(template) + 'é',
+            );
+            t.equal(
+                new RE2('a').replace('éa', template),
+                'é' + decoder.decode(template),
+            );
+        }
+    }
 });

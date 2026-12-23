@@ -1,6 +1,6 @@
 import test from 'tape-six';
-import {spawnSync} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 // utilities
 
@@ -8,7 +8,7 @@ const re2Path = fileURLToPath(new URL('../re2.js', import.meta.url));
 const ROUNDS = 200;
 const WORKERS = 8;
 
-const workerSource = create => `
+const workerSource = (create) => `
   const {workerData} = require('node:worker_threads');
   const RE2 = require(${JSON.stringify(re2Path)});
   const state = new Int32Array(workerData);
@@ -24,8 +24,8 @@ const workerSource = create => `
 `;
 
 // a child process, because the warning level is global to the process
-const countWarnings = create => {
-  const script = `
+const countWarnings = (create) => {
+    const script = `
     const {Worker} = require('node:worker_threads');
     const RE2 = require(${JSON.stringify(re2Path)});
     const sync = new SharedArrayBuffer(12), state = new Int32Array(sync);
@@ -49,27 +49,27 @@ const countWarnings = create => {
       await Promise.all(workers.map(worker => new Promise(resolve => worker.once('exit', resolve))));
     })();
   `;
-  const child = spawnSync(process.execPath, ['-e', script], {
-    encoding: 'utf8'
-  });
-  return {
-    status: child.status,
-    warnings: child.stderr
-      .split(/\r?\n/)
-      .filter(line => line.includes('DeprecationWarning')).length
-  };
+    const child = spawnSync(process.execPath, ['-e', script], {
+        encoding: 'utf8',
+    });
+    return {
+        status: child.status,
+        warnings: child.stderr
+            .split(/\r?\n/)
+            .filter((line) => line.includes('DeprecationWarning')).length,
+    };
 };
 
 // tests
 
-test('test warnOnce warns once per reset across threads: RE2', t => {
-  const {status, warnings} = countWarnings("new RE2('.')");
-  t.equal(status, 0);
-  t.equal(warnings, ROUNDS);
+test('test warnOnce warns once per reset across threads: RE2', (t) => {
+    const { status, warnings } = countWarnings("new RE2('.')");
+    t.equal(status, 0);
+    t.equal(warnings, ROUNDS);
 });
 
-test('test warnOnce warns once per reset across threads: RE2.Set', t => {
-  const {status, warnings} = countWarnings("new RE2.Set(['.'])");
-  t.equal(status, 0);
-  t.equal(warnings, ROUNDS);
+test('test warnOnce warns once per reset across threads: RE2.Set', (t) => {
+    const { status, warnings } = countWarnings("new RE2.Set(['.'])");
+    t.equal(status, 0);
+    t.equal(warnings, ROUNDS);
 });

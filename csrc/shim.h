@@ -14,21 +14,21 @@ struct ReSet;
 extern "C" {
 
 struct ReOptions {
-	bool case_sensitive;
-	bool one_line;
-	bool dot_nl;
-	int64_t max_mem; // 0: the default of RE2
+    bool case_sensitive;
+    bool one_line;
+    bool dot_nl;
+    int64_t max_mem; // 0: the default of RE2
 };
 
 // Byte offsets in the text. A group that did not participate has start == SIZE_MAX.
 struct ReSpan {
-	size_t start;
-	size_t end;
+    size_t start;
+    size_t end;
 };
 
 struct ReBytes {
-	const char *data;
-	size_t size;
+    const char *data;
+    size_t size;
 };
 
 typedef void (*ReNameVisitor)(void *context, const char *name, size_t size, int index);

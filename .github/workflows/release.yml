@@ -3,185 +3,189 @@ name: Release
 # Builds `re2-napi` and a package with a binary for each system, installs them on each, and for a
 # tag publishes them. A manual run stops before that: they are in its artifact `npm-packages`.
 on:
-  push:
-    tags: ['v*']
-  workflow_dispatch:
+    push:
+        tags: ['v*']
+    workflow_dispatch:
 
 permissions:
-  contents: read
+    contents: read
 
 jobs:
-  build:
-    name: Build ${{matrix.name}}
-    runs-on: ${{matrix.os}}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {name: linux-x64, os: ubuntu-latest, libc: gnu}
-          - {name: linux-x64-musl, os: ubuntu-latest, libc: musl}
-          - {name: linux-arm64, os: ubuntu-24.04-arm, libc: gnu}
-          - {name: linux-arm64-musl, os: ubuntu-24.04-arm, libc: musl}
-          - {
-              name: win32-x64,
-              os: windows-latest,
-              targets: x86_64-pc-windows-msvc
-            }
-          - {
-              name: win32-arm64,
-              os: windows-11-arm,
-              targets: aarch64-pc-windows-msvc
-            }
-          - {
-              name: darwin,
-              os: macos-latest,
-              targets: aarch64-apple-darwin x86_64-apple-darwin
-            }
-    env:
-      MACOSX_DEPLOYMENT_TARGET: '11.0'
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          submodules: true
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          package-manager-cache: false
-      - run: npm ci --ignore-scripts
-      - if: matrix.libc
-        run: scripts/prebuild-linux.sh ${{matrix.libc}}
-      - if: matrix.targets
-        shell: bash
-        run: |
-          for target in ${{matrix.targets}}; do
-            rustup target add "$target"
-            npm run build -- --target "$target" --output-dir artifacts
-          done
-      - uses: actions/upload-artifact@v7
-        with:
-          name: binary-${{matrix.name}}
-          path: artifacts/
-          if-no-files-found: error
+    build:
+        name: Build ${{matrix.name}}
+        runs-on: ${{matrix.os}}
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { name: linux-x64, os: ubuntu-latest, libc: gnu }
+                    - { name: linux-x64-musl, os: ubuntu-latest, libc: musl }
+                    - { name: linux-arm64, os: ubuntu-24.04-arm, libc: gnu }
+                    - {
+                          name: linux-arm64-musl,
+                          os: ubuntu-24.04-arm,
+                          libc: musl,
+                      }
+                    - {
+                          name: win32-x64,
+                          os: windows-latest,
+                          targets: x86_64-pc-windows-msvc,
+                      }
+                    - {
+                          name: win32-arm64,
+                          os: windows-11-arm,
+                          targets: aarch64-pc-windows-msvc,
+                      }
+                    - {
+                          name: darwin,
+                          os: macos-latest,
+                          targets: aarch64-apple-darwin x86_64-apple-darwin,
+                      }
+        env:
+            MACOSX_DEPLOYMENT_TARGET: '11.0'
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  submodules: true
+                  persist-credentials: false
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 26
+                  package-manager-cache: false
+            - run: npm ci --ignore-scripts
+            - if: matrix.libc
+              run: scripts/prebuild-linux.sh ${{matrix.libc}}
+            - if: matrix.targets
+              shell: bash
+              run: |
+                  for target in ${{matrix.targets}}; do
+                    rustup target add "$target"
+                    npm run build -- --target "$target" --output-dir artifacts
+                  done
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: binary-${{matrix.name}}
+                  path: artifacts/
+                  if-no-files-found: error
 
-  build-wasm:
-    name: Build wasm32-wasip1
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          submodules: true
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          package-manager-cache: false
-      - run: npm ci --ignore-scripts
-      - run: npm run build:wasm
-      - uses: actions/upload-artifact@v7
-        with:
-          name: binary-wasm
-          path: wasm/*.wasm
-          if-no-files-found: error
+    build-wasm:
+        name: Build wasm32-wasip1
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  submodules: true
+                  persist-credentials: false
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 26
+                  package-manager-cache: false
+            - run: npm ci --ignore-scripts
+            - run: npm run build:wasm
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: binary-wasm
+                  path: wasm/*.wasm
+                  if-no-files-found: error
 
-  pack:
-    needs: [build, build-wasm]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          package-manager-cache: false
-      - name: Check that the tag is the version of the package
+    pack:
+        needs: [build, build-wasm]
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 26
+                  package-manager-cache: false
+            - name: Check that the tag is the version of the package
+              if: github.ref_type == 'tag'
+              run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+            - uses: actions/download-artifact@v8
+              with:
+                  pattern: binary-*
+                  path: artifacts
+                  merge-multiple: true
+            - run: npm ci --ignore-scripts
+            - run: node scripts/make-packages.mjs
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: npm-packages
+                  path: packages/
+                  if-no-files-found: error
+
+    # installs the packages like a user does, without Rust and without install scripts
+    test:
+        name: Test on ${{matrix.os}} ${{matrix.arch}}
+        needs: pack
+        runs-on: ${{matrix.os}}
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { os: ubuntu-latest, arch: x64 }
+                    - { os: ubuntu-24.04-arm, arch: arm64 }
+                    - { os: windows-latest, arch: x64 }
+                    - { os: windows-11-arm, arch: arm64 }
+                    - { os: macos-latest, arch: arm64 }
+                    - { os: macos-15-intel, arch: x64 }
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 22
+                  architecture: ${{matrix.arch}}
+                  package-manager-cache: false
+            - uses: actions/download-artifact@v8
+              with:
+                  name: npm-packages
+                  path: packages
+            - run: node scripts/test-package.mjs packages
+            - if: matrix.os == 'ubuntu-latest'
+              run: node scripts/test-package.mjs --wasm packages
+
+    test-alpine:
+        name: Test on Alpine ${{matrix.arch}}
+        needs: pack
+        runs-on: ${{matrix.os}}
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { os: ubuntu-latest, arch: x64 }
+                    - { os: ubuntu-24.04-arm, arch: arm64 }
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: actions/download-artifact@v8
+              with:
+                  name: npm-packages
+                  path: packages
+            - run: docker run --rm -v "$PWD:/work" -w /work node:22-alpine node scripts/test-package.mjs packages
+
+    publish:
+        needs: [test, test-alpine]
         if: github.ref_type == 'tag'
-        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: binary-*
-          path: artifacts
-          merge-multiple: true
-      - run: npm ci --ignore-scripts
-      - run: node scripts/make-packages.mjs
-      - uses: actions/upload-artifact@v7
-        with:
-          name: npm-packages
-          path: packages/
-          if-no-files-found: error
-
-  # installs the packages like a user does, without Rust and without install scripts
-  test:
-    name: Test on ${{matrix.os}} ${{matrix.arch}}
-    needs: pack
-    runs-on: ${{matrix.os}}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {os: ubuntu-latest, arch: x64}
-          - {os: ubuntu-24.04-arm, arch: arm64}
-          - {os: windows-latest, arch: x64}
-          - {os: windows-11-arm, arch: arm64}
-          - {os: macos-latest, arch: arm64}
-          - {os: macos-15-intel, arch: x64}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          architecture: ${{matrix.arch}}
-          package-manager-cache: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: npm-packages
-          path: packages
-      - run: node scripts/test-package.mjs packages
-      - if: matrix.os == 'ubuntu-latest'
-        run: node scripts/test-package.mjs --wasm packages
-
-  test-alpine:
-    name: Test on Alpine ${{matrix.arch}}
-    needs: pack
-    runs-on: ${{matrix.os}}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {os: ubuntu-latest, arch: x64}
-          - {os: ubuntu-24.04-arm, arch: arm64}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: npm-packages
-          path: packages
-      - run: docker run --rm -v "$PWD:/work" -w /work node:22-alpine node scripts/test-package.mjs packages
-
-  publish:
-    needs: [test, test-alpine]
-    if: github.ref_type == 'tag'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      # npm trusts this workflow, so there is no token: https://docs.npmjs.com/trusted-publishers
-      id-token: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          registry-url: https://registry.npmjs.org
-          package-manager-cache: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: npm-packages
-          path: packages
-      - run: scripts/publish-packages.sh packages
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            # npm trusts this workflow, so there is no token: https://docs.npmjs.com/trusted-publishers
+            id-token: write
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 26
+                  registry-url: https://registry.npmjs.org
+                  package-manager-cache: false
+            - uses: actions/download-artifact@v8
+              with:
+                  name: npm-packages
+                  path: packages
+            - run: scripts/publish-packages.sh packages
