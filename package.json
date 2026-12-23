@@ -1,6 +1,6 @@
 {
   "name": "re2-napi",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Node-API bindings for RE2 written in Rust: a drop-in replacement for node-re2.",
   "homepage": "https://github.com/alumni/re2-napi#readme",
   "repository": {
