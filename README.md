@@ -61,13 +61,13 @@ override to the `package.json` of your project, and run `npm install`:
 ```json
 {
     "overrides": {
-        "re2": "npm:re2-napi@^0.2.2"
+        "re2": "npm:re2-napi@^0.3.0"
     }
 }
 ```
 
 If `re2` is an optional peer dependency there, npm does not install it on its own. Then add the
-override, and also run `npm install re2@npm:re2-napi@^0.2.2`.
+override, and also run `npm install re2@npm:re2-napi@^0.3.0`.
 
 ## Differences from node-re2
 
