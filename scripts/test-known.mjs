@@ -24,7 +24,10 @@ const KNOWN = {
         'test-general.mjs': ['general ctr'],
         // the runtime of WebAssembly, emnapi, uses the built-ins that these tests break
         'test-napi.mjs': ['test patched built-ins do not break the helpers'],
-        'test-reentry.mjs': ['test results ignore setters of Array.prototype'],
+        'test-reentry.mjs': [
+            'test results ignore setters of Array.prototype',
+            'test results ignore a Proxy among the prototypes of arrays',
+        ],
         // it limits the memory of the process to less than WebAssembly reserves
         'test-replace.mjs': [
             'test replace rejects an amplified result before allocating it',

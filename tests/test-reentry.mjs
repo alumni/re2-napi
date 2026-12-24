@@ -174,6 +174,56 @@ test('test results ignore setters of Array.prototype', (t) => {
     t.deepEqual(actual, expected);
 });
 
+// The traps of a Proxy run JavaScript, which could free the memory of a subject in the middle of
+// a call. More than 256 items take several calls of a helper, with reads of the subject between.
+test('test results ignore a Proxy among the prototypes of arrays', (t) => {
+    const count = 300;
+    const text = 'a'.repeat(count);
+    const subject = Buffer.from(text);
+    const repeat = (group) => Array.from({ length: count }, group).join('');
+    const groups = repeat(() => '(a)');
+    const namedGroups = repeat((_, index) => `(?<g${index}>a)`);
+    const patterns = Array.from({ length: count }, (_, index) => `a|${index}`);
+
+    const collect = () => [
+        new RE2('a', 'gu').match(subject),
+        new RE2('a', 'gu').match(text),
+        new RE2('', 'u').split(subject),
+        new RE2('', 'u').split(text),
+        new RE2(groups, 'u').exec(subject),
+        new RE2(groups, 'du').exec(subject),
+        new RE2(namedGroups, 'u').exec(subject),
+        new RE2(namedGroups, 'du').exec(text),
+        new RE2(namedGroups, 'u').groupNames,
+        new RE2('(?<x>a)(a)', 'du').exec(subject),
+        new RE2('(?<x>a)(a)', 'u').exec(text),
+        new RE2.Set(patterns, 'u').match(text),
+        new RE2.Set(patterns, 'u').sources,
+    ];
+    const expected = collect();
+    let actual;
+    let calls = 0;
+    const counted =
+        (run) =>
+        (...args) => (++calls, run(...args));
+    Object.setPrototypeOf(
+        Array.prototype,
+        new Proxy(Object.prototype, {
+            has: counted(Reflect.has),
+            get: counted(Reflect.get),
+            set: counted(Reflect.set),
+        }),
+    );
+    try {
+        actual = collect();
+    } finally {
+        Object.setPrototypeOf(Array.prototype, Object.prototype);
+    }
+    t.equal(calls, 0);
+    t.equal(expected[0].length, count);
+    t.deepEqual(actual, expected);
+});
+
 // a child process, because the warning level is global to the process
 const warningProbe = async (path) => {
     const { RE2 } = (await import(path)).default;
