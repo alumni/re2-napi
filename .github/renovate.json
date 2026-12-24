@@ -1,0 +1,50 @@
+{
+    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "extends": [
+        "config:recommended",
+        "helpers:pinGitHubActionDigestsToSemver",
+        "security:minimumReleaseAgeNpm"
+    ],
+    "schedule": ["* 0-7 * * 1"],
+    "lockFileMaintenance": {
+        "enabled": true,
+        "schedule": ["* 0-7 1 * *"]
+    },
+    "git-submodules": {
+        "enabled": true,
+        "separateMajorMinor": false
+    },
+    "packageRules": [
+        {
+            "description": "RE2 names its releases by date: 2026-12-08",
+            "matchManagers": ["git-submodules"],
+            "matchDepNames": ["vendor/re2"],
+            "versioning": "regex:^(?<major>\\d{4})-(?<minor>\\d{2})-(?<patch>\\d{2})$"
+        },
+        {
+            "description": "Abseil has a date and a patch number: 20260817.0. This leaves out release candidates. The year is the major version, because Renovate skips updates that raise it by more than 500",
+            "matchManagers": ["git-submodules"],
+            "matchDepNames": ["vendor/abseil-cpp"],
+            "versioning": "regex:^(?<major>\\d{4})(?<minor>\\d{4})\\.(?<patch>\\d+)$"
+        },
+        {
+            "description": "These three must have the same version",
+            "matchPackageNames": ["emnapi", "@emnapi/**"],
+            "groupName": "emnapi"
+        },
+        {
+            "description": "The workflows test old versions of Node.js on purpose",
+            "matchManagers": ["github-actions"],
+            "matchPackageNames": ["node", "actions/node-versions"],
+            "enabled": false
+        },
+        {
+            "description": "Tools for development: one pull request for all small updates",
+            "matchManagers": ["npm"],
+            "matchDepTypes": ["devDependencies"],
+            "matchUpdateTypes": ["minor", "patch"],
+            "matchPackageNames": ["!re2", "!emnapi", "!@emnapi/**"],
+            "groupName": "development tools"
+        }
+    ]
+}

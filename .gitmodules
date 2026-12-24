@@ -1,6 +1,8 @@
 [submodule "vendor/abseil-cpp"]
 	path = vendor/abseil-cpp
 	url = https://github.com/abseil/abseil-cpp
+	branch = 20260817.0
 [submodule "vendor/re2"]
 	path = vendor/re2
 	url = https://github.com/google/re2
+	branch = 2026-12-08
