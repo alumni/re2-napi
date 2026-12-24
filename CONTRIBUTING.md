@@ -37,11 +37,6 @@ npm test
 which implements Node-API in JavaScript. Set `NAPI_RS_FORCE_WASI=1` to use it where there is a native
 binary too.
 
-## Benchmarks
-
-`npm run bench` compares the speed with the node-re2 that npm installed. To compare with another
-version, build that and run `node bench/compare.mjs --baseline <path of node-re2>`.
-
 ## Release
 
 `npm version patch` (or `minor`, `major`) makes a commit and a tag, and `git push --follow-tags`
