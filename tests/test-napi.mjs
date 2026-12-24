@@ -247,6 +247,24 @@ test('test offsets() with a limit on a long text', (t) => {
     );
 });
 
+test('test lastIndex larger than 2 GiB', (t) => {
+    const re = new RE2('a', 'g');
+    for (const index of [2 ** 31 - 1, 2 ** 31, 3 * 2 ** 30]) {
+        re.lastIndex = index;
+        t.equal(re.lastIndex, index);
+        t.equal(re.exec('a'), null);
+        t.equal(re.lastIndex, 0);
+    }
+    re.lastIndex = Infinity;
+    t.ok(re.lastIndex > 2 ** 31);
+    t.notOk(re.test('a'));
+    for (const index of [-1, NaN, -Infinity]) {
+        re.lastIndex = 1;
+        re.lastIndex = index;
+        t.equal(re.lastIndex, 0);
+    }
+});
+
 test('test lastIndex inside a surrogate pair', (t) => {
     const text = '\u{1F600}bcb';
     const re = new RE2('b|c', 'gu');

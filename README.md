@@ -78,10 +78,13 @@ override, and also run `npm install re2@npm:re2-napi@^0.2.2`.
 - The names in the `groups` argument of a replacer function are in the order of the pattern, not
   of the alphabet.
 - A `lastIndex` inside a surrogate pair moves to the end of the pair. node-re2 does that too, but
-  then every index it reports is one too low.
+  in 1.27.3 every index it then reports is one too low.
 - `$<$1>` in a replacement replaces `$1` if the pattern has no named groups, like `RegExp`.
   node-re2 leaves `$1` as it is.
-- A `lastIndex` of 2³¹ or more stays large. In node-re2 it becomes 0.
+- A `lastIndex` of 2³¹ or more stays large. In node-re2 it becomes 0, so there `matchAll()` can
+  repeat a match forever in a buffer of more than 2 GiB.
+- `matchAll()` copies the object and its `lastIndex` when you call it, like `RegExp`. node-re2 does
+  that when the loop starts, so using the object in between changes the matches.
 - `exec()`, `match()`, and `replace()` ignore `lastIndex` where `RegExp` does: without the `g` and
   `y` flags, and in `match()` and `replace()` with the `g` flag. In node-re2 1.27.3, `exec()` starts
   there, and a `lastIndex` past the end makes the others find nothing.

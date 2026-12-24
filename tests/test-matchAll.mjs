@@ -203,6 +203,24 @@ test('test matchAll method keeps lastIndex', (t) => {
     ]);
 });
 
+test('test matchAll copies lastIndex when it is called', (t) => {
+    for (const start of [
+        (re) => re.matchAll('aaa'),
+        (re) => re.matchAll(toBytes('aaa')),
+        (re) => 'aaa'.matchAll(re),
+    ]) {
+        const re = new RE2('a', 'g');
+        const matches = start(re);
+        re.exec('aaa');
+        re.lastIndex = 2;
+        t.deepEqual(
+            Array.from(matches, (m) => m.index),
+            [0, 1, 2],
+        );
+        t.equal(re.lastIndex, 2);
+    }
+});
+
 test('test matchAll method requires the g flag', (t) => {
     t.throws(() => new RE2('b').matchAll('abc'), TypeError);
     t.throws(() => new RE2('b', 'y').matchAll(toBytes('abc')), TypeError);

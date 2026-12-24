@@ -22,15 +22,21 @@ setAliases(RE2.prototype, {
     split: Symbol.split,
 });
 
-const iterateMatches = function* (source, input, nextIndex) {
-    const re = new RE2(source);
-    re.lastIndex = source.lastIndex;
+const generateMatches = function* (re, input, nextIndex) {
     for (;;) {
         const result = re.exec(input);
         if (!result) break;
         if (!result[0].length) re.lastIndex = nextIndex(re.lastIndex);
         yield result;
     }
+};
+
+// The copy is made here and not in the generator, which runs later: then the source can have
+// another `lastIndex`.
+const iterateMatches = (source, input, nextIndex) => {
+    const re = new RE2(source);
+    re.lastIndex = source.lastIndex;
+    return generateMatches(re, input, nextIndex);
 };
 
 const iterateStringMatches = (source, str) =>
@@ -63,13 +69,13 @@ RE2.prototype.matchAll = function (input) {
         : iterateStringMatches(this, String(input));
 };
 
-RE2.prototype[Symbol.matchAll] = function* (str) {
+RE2.prototype[Symbol.matchAll] = function (str) {
     if (!this.global)
         throw TypeError(
             'String.prototype.matchAll() is called with a non-global RE2 argument',
         );
 
-    yield* iterateStringMatches(this, String(str));
+    return iterateStringMatches(this, String(str));
 };
 
 module.exports = RE2;

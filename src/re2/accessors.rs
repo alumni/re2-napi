@@ -112,14 +112,18 @@ pub fn get_last_index<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
     }
 }
 
+const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
+
 /// Ignores anything but numbers. A negative number and `NaN` count as 0.
 pub fn set_last_index<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
     let re2 = find_receiver(call, &call.data.re2_objects)?.ok_or(Error::Type(
         "Cannot set lastIndex of an invalid RE2 object.",
     ))?;
     if call.env.kind(call.args[0])? == Kind::Number {
-        let index = call.env.as_number(call.args[0])? as i32;
-        re2.last_index.set(index.max(0) as usize);
+        // a buffer can be longer than 2 GiB, so an `i32` is too small
+        let index = call.env.as_number(call.args[0])?;
+        re2.last_index
+            .set(index.clamp(0.0, MAX_SAFE_INTEGER) as usize);
     }
     call.env.undefined()
 }
