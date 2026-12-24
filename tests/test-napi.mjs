@@ -50,6 +50,8 @@ test('test methods reject other receivers', (t) => {
         'exec',
         'test',
         'match',
+        'matchAll',
+        'offsets',
         'replace',
         'search',
         'split',
@@ -72,6 +74,7 @@ test('test properties of other receivers are undefined', (t) => {
     for (const receiver of [undefined, null, 1, {}, /a/g, set]) {
         t.equal(getter(RE2.prototype, 'global').call(receiver), undefined);
         t.equal(getter(RE2.prototype, 'lastIndex').call(receiver), undefined);
+        t.equal(getter(RE2.prototype, 'groupNames').call(receiver), undefined);
     }
     t.equal(getter(RE2.Set.prototype, 'size').call(new RE2('a')), undefined);
     const { set: setLastIndex } = Object.getOwnPropertyDescriptor(
@@ -152,13 +155,14 @@ test('test patched built-ins do not break the helpers', (t) => {
     const {index, groups, indices} = re.exec('abc');
     const parts = 'a,b'.split(new RE2(',', 'u'));
     const set = new RE2.Set([/a/u, 'c']).match('ac');
-    stdout.write([index, groups.x, indices[0][1], parts.length, set.length].join());
+    const [start, end] = re.offsets('abc');
+    stdout.write([index, groups.x, indices[0][1], parts.length, set.length, start, end].join());
   `;
     const child = spawnSync(process.execPath, ['-e', script], {
         encoding: 'utf8',
     });
     t.equal(child.stderr, '');
-    t.equal(child.stdout, '1,b,2,2,2');
+    t.equal(child.stdout, '1,b,2,2,2,1,2');
 });
 
 test('test GC releases the strings of the cache', (t) => {
@@ -198,6 +202,49 @@ test('test a module that loads twice', (t) => {
     const require = createRequire(import.meta.url);
     const addon = require('../lib/load.js');
     t.equal(addon.create(require('../lib/helpers.js')), RE2);
+});
+
+test('test offsets() when re2.js loads twice', (t) => {
+    const script = `
+    const path = ${JSON.stringify(re2Path)};
+    const RE2 = require(path);
+    delete require.cache[path];
+    require(path);
+    process.stdout.write(new RE2('(a)').offsets('ba', {groups: 1}).join());
+  `;
+    const child = spawnSync(process.execPath, ['-e', script], {
+        encoding: 'utf8',
+    });
+    t.equal(child.stderr, '');
+    t.equal(child.stdout, '1,2,1,2');
+});
+
+test('test offsets() reads the options before the input', (t) => {
+    const re = new RE2('b', 'g');
+    const bytes = new Uint8Array(new ArrayBuffer(4096)).fill(98);
+    const options = {
+        get groups() {
+            structuredClone(bytes.buffer, { transfer: [bytes.buffer] });
+            return 0;
+        },
+    };
+    t.equal(re.offsets(bytes, options).length, 0);
+    t.throws(() => re.offsets('b', null), TypeError);
+    t.deepEqual([...re.offsets('b', { limit: Infinity })], [0, 1]);
+});
+
+test('test offsets() with a limit on a long text', (t) => {
+    const text = 'é😀b'.repeat(5000);
+    const re = new RE2('b|(?:)', 'g');
+    const all = [...re.offsets(text)];
+    const parts = [];
+    for (let part; (part = re.offsets(text, { limit: 700 })).length;)
+        parts.push(...part);
+    t.deepEqual(parts, all);
+    t.deepEqual(
+        all.filter((_, i) => i % 2 === 0),
+        Array.from(text.matchAll(/b|(?:)/gu), ({ index }) => index),
+    );
 });
 
 test('test lastIndex inside a surrogate pair', (t) => {

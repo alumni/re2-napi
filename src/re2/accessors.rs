@@ -45,6 +45,20 @@ pub fn get_internal_source<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
     }
 }
 
+/// `groupNames`: the name of each group, empty for the whole match and for groups without one.
+pub fn get_group_names<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
+    let Some(re2) = find_receiver(call, &call.data.re2_objects)? else {
+        return call.env.undefined();
+    };
+    let mut names = vec![&b""[..]; re2.regex.group_count() + 1];
+    for (name, group) in &re2.regex.names {
+        names[*group] = name;
+    }
+    call.data
+        .helpers
+        .list(call.env, names.len(), |env, group| env.string(names[group]))
+}
+
 pub fn get_flags<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
     match find_receiver(call, &call.data.re2_objects)? {
         Some(re2) => call.env.string(&re2.flags.letters()),

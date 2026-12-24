@@ -3,7 +3,8 @@
 [Node-API](https://nodejs.org/api/n-api.html) bindings for Google's
 [RE2](https://github.com/google/re2), written in Rust. It is a drop-in replacement for
 [node-re2](https://github.com/uhop/node-re2) 1.27.3: the same API, the same behaviour except for a
-few [fixes](#differences-from-node-re2), and node-re2's own test suite passes.
+few [fixes](#differences-from-node-re2), and node-re2's own test suite passes. It also has
+what the next version of node-re2 adds: `offsets()`, `matchAll()`, and `groupNames`.
 
 RE2 matches in linear time, so a hostile pattern or input cannot cause a
 [ReDoS](https://en.wikipedia.org/wiki/ReDoS).
@@ -23,6 +24,7 @@ const RE2 = require('re2-napi'); // or: import RE2 from 're2-napi'
 new RE2('a(?<rest>b*)', 'u').exec('abbc').groups.rest; // 'bb'
 'abbc'.replace(new RE2('b', 'g'), 'x'); // 'axxc'
 new RE2.Set(['^/users', '^/posts']).match('/posts/1'); // [1]
+new RE2('b', 'g').offsets('abcb'); // Int32Array [1, 2, 3, 4]
 ```
 
 See the [documentation of node-re2](https://github.com/uhop/node-re2#readme) for the API. To switch
@@ -85,10 +87,10 @@ override, and also run `npm install re2@npm:re2-napi@^0.2.2`.
   there, and a `lastIndex` past the end makes the others find nothing.
 - `\cj`, a surrogate pair like `\ud83d\ude00`, and properties like `\P{Lowercase}` with the `i` flag
   work like in `RegExp`. In node-re2 1.27.3 they fail or match something else.
+- `offsets()`, `groupNames`, and a `matchAll()` method, which node-re2 1.27.3 does not have.
 
-The latest commit of node-re2 (`767a16d`, not released yet) works like this package in the last two
-points. It also adds `offsets()`, `groupNames`, and a `matchAll()` method, which this package does
-not have yet. `String.prototype.matchAll()` works.
+The latest commit of node-re2 (`767a16d`, not released yet) works like this package in the last
+three points.
 
 In Bun, three tests of node-re2 fail. They expect a `RangeError` for strings that are too long for
 V8, but Bun allows strings four times as long.

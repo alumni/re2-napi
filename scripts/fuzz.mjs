@@ -25,6 +25,9 @@ const hasOldBugs = (() => {
     return !re.exec('ab');
 })();
 
+// node-re2 1.27.3 does not have these either
+const hasOffsets = 'offsets' in Theirs.prototype;
+
 // mulberry32
 let state = Number(options.seed) | 0;
 const random = () => {
@@ -169,6 +172,7 @@ const attempt = (fn) => {
 const PROPERTIES = [
     ...['source', 'flags', 'global', 'ignoreCase', 'multiline', 'dotAll'],
     ...['unicode', 'sticky', 'hasIndices', 'lastIndex', 'internalSource'],
+    ...(hasOffsets ? ['groupNames'] : []),
 ];
 
 // the order of names in `groups` differs: ours is the order of RegExp
@@ -189,6 +193,12 @@ const makeCall = () => {
         (match) => Buffer.from(match),
         (...args) => args.at(-1),
     ]);
+    const offsetsOptions = pick([
+        undefined,
+        { groups: int(4) },
+        { groups: int(4), limit: 1 + int(4) },
+        { limit: int(3) },
+    ]);
     const run = pick([
         ['exec', (re) => re.exec(subject)],
         [
@@ -202,8 +212,29 @@ const makeCall = () => {
         ['replace template', (re) => re.replace(subject, template)],
         ['replace function', (re) => re.replace(subject, mapper)],
         ['matchAll', (re) => [...re[Symbol.matchAll](subject)]],
+        ...(hasOffsets
+            ? [
+                  ['matchAll method', (re) => [...re.matchAll(subject)]],
+                  [
+                      'offsets x2',
+                      (re) => [
+                          re.offsets(subject, offsetsOptions),
+                          re.lastIndex,
+                          re.offsets(subject, offsetsOptions),
+                      ],
+                  ],
+              ]
+            : []),
     ]);
-    return { name: run[0], run: run[1], subject, lastIndex, template, limit };
+    return {
+        name: run[0],
+        run: run[1],
+        subject,
+        lastIndex,
+        template,
+        limit,
+        offsetsOptions,
+    };
 };
 
 // Tells if node-re2 1.27.3 gets a call wrong because of `lastIndex`: inside a surrogate pair it is

@@ -22,13 +22,41 @@ interface RE2BufferMatchArray<T extends RE2BinaryInput = Buffer> {
     };
 }
 
+interface RE2BufferReplacer {
+    (match: Buffer, ...args: any[]): string | RE2BinaryInput;
+    useBuffers: boolean;
+}
+
+interface RE2OffsetsOptions {
+    /** How many groups to report for each match, 0 by default. */
+    groups?: number;
+    /** The largest number of matches to return with the `g` flag. */
+    limit?: number;
+}
+
 interface RE2 extends RegExp {
     readonly internalSource: string;
+    /** Group names by group number, empty for the whole match and unnamed groups. */
+    readonly groupNames: string[];
     exec(str: string): RegExpExecArray | null;
     exec<T extends RE2BinaryInput>(str: T): RE2BufferExecArray<T> | null;
 
     match(str: string): RegExpMatchArray | null;
     match<T extends RE2BinaryInput>(str: T): RE2BufferMatchArray<T> | null;
+
+    matchAll(str: string): IterableIterator<RegExpExecArray>;
+    matchAll<T extends RE2BinaryInput>(
+        str: T,
+    ): IterableIterator<RE2BufferExecArray<T>>;
+
+    /**
+     * Pairs of start and end for each match and its groups, `-1, -1` for a group that did not take
+     * part. They are in UTF-16 code units for a string, and in bytes for binary input.
+     */
+    offsets(
+        input: string | RE2BinaryInput,
+        options?: RE2OffsetsOptions,
+    ): Int32Array;
 
     test(str: string | RE2BinaryInput): boolean;
 
@@ -48,6 +76,8 @@ interface RE2 extends RegExp {
             ...args: any[]
         ) => string | RE2BinaryInput,
     ): Buffer;
+    replace(str: string, replacer: RE2BufferReplacer): string;
+    replace(str: RE2BinaryInput, replacer: RE2BufferReplacer): Buffer;
 
     search(str: string | RE2BinaryInput): number;
 

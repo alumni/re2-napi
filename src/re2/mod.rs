@@ -4,6 +4,7 @@ mod accessors;
 mod construct;
 mod exec;
 mod r#match;
+mod offsets;
 mod replace;
 mod split;
 
@@ -155,9 +156,9 @@ fn piece<'a>(env: Env<'a>, subject: Subject<'_>, bytes: &[u8]) -> Result<Value<'
 
 pub fn define_class(env: Env<'_>, data: *mut c_void) -> Result<Value<'_>> {
     use accessors::{
-        get_dot_all, get_flags, get_global, get_has_indices, get_ignore_case, get_internal_source,
-        get_last_index, get_multiline, get_source, get_sticky, get_unicode, set_last_index,
-        to_string,
+        get_dot_all, get_flags, get_global, get_group_names, get_has_indices, get_ignore_case,
+        get_internal_source, get_last_index, get_multiline, get_source, get_sticky, get_unicode,
+        set_last_index, to_string,
     };
     let property = |name, getter| accessor(name, getter, None, data);
     env.class(
@@ -169,6 +170,7 @@ pub fn define_class(env: Env<'_>, data: *mut c_void) -> Result<Value<'_>> {
             method(c"exec", callback!(exec::exec), data),
             method(c"test", callback!(exec::test), data),
             method(c"match", callback!(r#match::r#match), data),
+            method(c"offsets", callback!(offsets::offsets), data),
             method(c"replace", callback!(replace::replace), data),
             method(c"search", callback!(exec::search), data),
             method(c"split", callback!(split::split), data),
@@ -182,6 +184,7 @@ pub fn define_class(env: Env<'_>, data: *mut c_void) -> Result<Value<'_>> {
             property(c"sticky", callback!(get_sticky)),
             property(c"hasIndices", callback!(get_has_indices)),
             property(c"internalSource", callback!(get_internal_source)),
+            property(c"groupNames", callback!(get_group_names)),
             accessor(
                 c"lastIndex",
                 callback!(get_last_index),

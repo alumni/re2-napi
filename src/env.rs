@@ -33,6 +33,7 @@ pub struct Helpers {
     finish_result_with_indices: Reference,
     groups_maker: Reference,
     make_groups: Reference,
+    offsets: Reference,
     /// V8 refuses to create a longer string.
     pub max_string_length: usize,
 }
@@ -56,6 +57,7 @@ impl Helpers {
             finish_result_with_indices: get(c"finishResultWithIndices")?,
             groups_maker: get(c"groupsMaker")?,
             make_groups: get(c"makeGroups")?,
+            offsets: get(c"offsets")?,
             max_string_length: env.as_number(env.get(source, c"maxStringLength")?)? as usize,
         })
     }
@@ -74,6 +76,7 @@ impl Helpers {
             self.finish_result_with_indices,
             self.groups_maker,
             self.make_groups,
+            self.offsets,
         ] {
             env.release(reference);
         }
@@ -203,6 +206,11 @@ impl Helpers {
             self.call(env, self.append, &args)?;
         }
         self.call(env, self.make_groups, &[groups_maker, list])
+    }
+
+    /// An `Int32Array` over a new `Buffer` that holds little-endian numbers.
+    pub fn offsets<'a>(&self, env: Env<'a>, bytes: Value<'a>) -> Result<Value<'a>> {
+        self.call(env, self.offsets, &[bytes])
     }
 }
 
