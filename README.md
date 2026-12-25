@@ -45,6 +45,7 @@ new RE2('b').replace(Buffer.from('abc'), 'x'); // Buffer 'axc': no conversion to
 - [Moving from `RegExp`](docs/regexp.md): RE2 has no lookaround and no backreferences, and some
   patterns match something else, for example `\s`
 - [Moving from node-re2](docs/node-re2.md)
+- [Performance](docs/performance.md)
 
 ## Supported systems
 
@@ -62,7 +63,8 @@ are in optional dependencies, so do not leave those out. There is one for each o
 
 On any other processor, npm installs a WebAssembly build instead: 0.3 MB, and its runtime
 [emnapi](https://github.com/toyobayashi/emnapi), 1.3 MB unpacked. It gives the same results, but it
-is slower, see [Performance](#performance), and it keeps the memory that the longest text needed.
+is [slower](docs/performance.md#the-webassembly-build), and it keeps the memory that the longest text
+needed.
 
 On x64 and arm64, npm cannot tell that it is needed, for example on FreeBSD. Ask for it with
 `cpu=wasm32` in the `.npmrc` of your project, or once with
@@ -76,23 +78,8 @@ For full speed, build the addon from source, and install its directory: `npm ins
 ## Performance
 
 `RegExp` is faster for most calls, so use this package where a pattern or a text can be hostile, not
-for speed. These are results on an AMD Ryzen 7 7840HS with Linux and Node.js 26:
-
-| Call                                           | `RegExp` |  `RE2` |
-| ---------------------------------------------- | -------: | -----: |
-| `test()` on a short string                     |    23 ns | 136 ns |
-| `exec()` on a short string                     |    47 ns | 364 ns |
-| `replace()` on a short string                  |    88 ns | 467 ns |
-| `match()` with `/\d+/g` on 120 KB              |    38 µs | 313 µs |
-| `/[a-z]+\d[A-Z]{3}/` on 120 KB without a match |   469 µs | 130 µs |
-
-- Create an `RE2` object once and use it again: `new RE2()` takes a few microseconds.
-- If you need only the positions of all matches, use `offsets()`: on a long text it is 3.5x as fast as
-  a loop over `exec()`, and 11x on a `Buffer`.
-- To match many patterns, use `RE2.Set`.
-
-The WebAssembly build is slower than the native one: most calls take 2 to 9 times as long, `test()`
-on a `Buffer` up to 12 times, and reading `lastIndex` or `source` up to 16 times.
+for speed. The WebAssembly build is slower than the native one: most calls take 2 to 8 times as long.
+See [Performance](docs/performance.md) for results and advice.
 
 ## Development
 
