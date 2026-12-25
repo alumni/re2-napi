@@ -4,10 +4,10 @@ use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::{CStr, c_void};
 use std::rc::{Rc, Weak};
 
-use crate::napi::{Env, Reference, Registry, Result, Value};
+use crate::napi::{Env, Kind, Reference, Registry, Result, Value};
 use crate::re2::Re2;
 use crate::set::Re2Set;
-use crate::text::Position;
+use crate::text::{MARK_DISTANCE, Position, Subject, mark_positions};
 
 /// Every function of the addon gets a pointer to this.
 pub struct EnvData {
@@ -34,6 +34,7 @@ pub struct Helpers {
     groups_maker: Reference,
     make_groups: Reference,
     offsets: Reference,
+    is_same: Option<Reference>,
     /// V8 refuses to create a longer string.
     pub max_string_length: usize,
 }
@@ -44,6 +45,7 @@ const CHUNK: usize = 256;
 impl Helpers {
     pub fn new<'a>(env: Env<'a>, source: Value<'a>) -> Result<Self> {
         let get = |name: &CStr| env.reference(env.get(source, name)?);
+        let has_is_same = env.kind(env.get(source, c"isSame")?)? == Kind::Function;
         Ok(Helpers {
             view: get(c"view")?,
             reg_exp_flags: get(c"regExpFlags")?,
@@ -58,6 +60,7 @@ impl Helpers {
             groups_maker: get(c"groupsMaker")?,
             make_groups: get(c"makeGroups")?,
             offsets: get(c"offsets")?,
+            is_same: has_is_same.then(|| get(c"isSame")).transpose()?,
             max_string_length: env.as_number(env.get(source, c"maxStringLength")?)? as usize,
         })
     }
@@ -77,7 +80,10 @@ impl Helpers {
             self.groups_maker,
             self.make_groups,
             self.offsets,
-        ] {
+        ]
+        .into_iter()
+        .chain(self.is_same)
+        {
             env.release(reference);
         }
     }
@@ -90,6 +96,16 @@ impl Helpers {
     /// A `Uint8Array` over a `SharedArrayBuffer`, `undefined` for anything else.
     pub fn view<'a>(&self, env: Env<'a>, value: Value<'a>) -> Result<Value<'a>> {
         self.call(env, self.view, &[value])
+    }
+
+    /// Compares two strings of the same length.
+    fn is_same<'a>(&self, env: Env<'a>, a: Value<'a>, b: Value<'a>, length: usize) -> Result<bool> {
+        // a call of the helper costs more than the comparison of a short string
+        const SHORT: usize = 4096;
+        match self.is_same {
+            Some(is_same) if length > SHORT => env.is_true(self.call(env, is_same, &[a, b])?),
+            _ => env.strict_equals(a, b),
+        }
     }
 
     /// The bits of `Flags`, or `None` if the value is not a `RegExp`.
@@ -232,12 +248,29 @@ pub struct CachedText {
     pub bytes: Vec<u8>,
     /// The last position that a scan reached, so a loop over one string need not start over.
     pub position: Cell<Position>,
+    /// For [`CachedText::locate`], if a search does not continue at the last position.
+    marks: OnceCell<Vec<Position>>,
+}
+
+impl CachedText {
+    /// Like [`Subject::locate`], but never walks far.
+    pub fn locate(&self, subject: Subject<'_>, index: usize) -> Option<Position> {
+        let last = self.position.get();
+        let is_near = (last.index..=last.index + MARK_DISTANCE).contains(&index);
+        if is_near || subject.has_byte_offsets() || index >= subject.length {
+            return subject.locate(index, last);
+        }
+        let marks = self.marks.get_or_init(|| mark_positions(&self.bytes));
+        let next = marks.partition_point(|mark| mark.index <= index);
+        subject.locate(index, marks[next - 1])
+    }
 }
 
 struct Entry {
     string: Reference,
     length: usize,
     text: Rc<CachedText>,
+    hits: u32,
 }
 
 /// Recently used long strings as UTF-8, the last one first.
@@ -252,22 +285,33 @@ pub struct TextCache {
 }
 
 const CACHE_SIZE: usize = 4;
+const HITS_TO_ADOPT: u32 = 64;
 
 impl TextCache {
     pub fn get<'a>(
         &self,
         env: Env<'a>,
+        helpers: &Helpers,
         string: Value<'a>,
         length: usize,
     ) -> Result<Option<Rc<CachedText>>> {
-        // Node-API calls below run no JavaScript, so nothing else can borrow the entries
+        // the calls below run no JavaScript of the user, so nothing else can borrow the entries
         let mut entries = self.entries.borrow_mut();
         for index in 0..entries.len() {
             if entries[index].length == length
-                && env.strict_equals(env.deref(entries[index].string)?, string)?
+                && helpers.is_same(env, env.deref(entries[index].string)?, string, length)?
             {
                 entries[..=index].rotate_right(1);
-                return Ok(Some(entries[0].text.clone()));
+                let entry = &mut entries[0];
+                entry.hits += 1;
+                if entry.hits == HITS_TO_ADOPT {
+                    // An equal string that is another object takes a comparison of all its
+                    // characters each time. Node-API cannot tell, so take the one in use.
+                    entry.hits = 0;
+                    let string = env.reference(string)?;
+                    env.release(std::mem::replace(&mut entry.string, string));
+                }
+                return Ok(Some(entry.text.clone()));
             }
         }
         Ok(None)
@@ -283,6 +327,7 @@ impl TextCache {
         let text = Rc::new(CachedText {
             bytes,
             position: Cell::default(),
+            marks: OnceCell::new(),
         });
         if !self.is_watching.get() && !self.watch(env) {
             return Ok(text); // without a signal to release it, do not cache
@@ -291,6 +336,7 @@ impl TextCache {
             string: env.reference(string)?,
             length,
             text: text.clone(),
+            hits: 0,
         };
         let mut change = entry.memory();
         let evicted = {

@@ -102,3 +102,21 @@ for (const [name, operation] of Object.entries(operations)) {
         }
     });
 }
+
+test('test loops at two places of a long text', (t) => {
+    // walking from one place to the other each time takes about a minute
+    const size = 400_000;
+    const text = 'é'.repeat(size);
+    const first = new RE2('é', 'g');
+    const second = new RE2('é', 'g');
+    second.lastIndex = size / 2;
+    const start = performance.now();
+    for (let i = 0; i < size / 2; ++i) {
+        first.test(text);
+        second.test(text);
+    }
+    const time = performance.now() - start;
+    t.equal(first.lastIndex, size / 2);
+    t.equal(second.lastIndex, size);
+    t.ok(time < 10_000, `took ${Math.round(time)} ms`);
+});

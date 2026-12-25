@@ -108,7 +108,7 @@ impl<'b> Input<'b> {
         };
 
         if length > SMALL_TEXT
-            && let Some(text) = data.cache.get(env, string, length)?
+            && let Some(text) = data.cache.get(env, &data.helpers, string, length)?
         {
             return Ok(Input::cached(text, length));
         }
@@ -168,11 +168,10 @@ impl<'b> Input<'b> {
     /// See [`Subject::locate`].
     #[inline]
     pub fn locate(&self, index: usize) -> Option<Position> {
-        let hint = match &self.bytes {
-            Bytes::Cached(text) => text.position.get(),
-            _ => Position::default(),
-        };
-        self.subject().locate(index, hint)
+        match &self.bytes {
+            Bytes::Cached(text) => text.locate(self.subject(), index),
+            _ => self.subject().locate(index, Position::default()),
+        }
     }
 
     /// Remembers a position, which makes the next [`Input::locate`] past it cheap.

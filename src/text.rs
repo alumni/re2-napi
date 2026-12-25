@@ -74,6 +74,27 @@ pub fn utf16_length(text: &[u8]) -> usize {
     advance_utf16(text, &mut from, text.len())
 }
 
+/// About how many bytes there are between two marks.
+pub const MARK_DISTANCE: usize = 512;
+
+/// Positions of characters at regular distances in a well-formed text, the first one at the start.
+pub fn mark_positions(text: &[u8]) -> Vec<Position> {
+    let mut marks = Vec::with_capacity(text.len() / MARK_DISTANCE + 1);
+    let mut mark = Position::default();
+    loop {
+        marks.push(mark);
+        let mut next = mark.byte + MARK_DISTANCE;
+        while text.get(next).is_some_and(|&byte| is_continuation(byte)) {
+            next += 1;
+        }
+        if next >= text.len() {
+            return marks;
+        }
+        mark.index += count_utf16(&text[mark.byte..next]);
+        mark.byte = next;
+    }
+}
+
 /// The first position at or past `index`. It is past it if `index` is inside a surrogate pair.
 fn skip_utf16(text: &[u8], mut from: Position, index: usize) -> Position {
     while from.index < index && from.byte < text.len() {
@@ -191,6 +212,18 @@ mod tests {
         assert_eq!(advance_utf16(text, &mut from, 3), 2);
         assert_eq!(advance_utf16(text, &mut from, text.len()), 4);
         assert_eq!(from, text.len());
+    }
+
+    #[test]
+    fn marks_positions() {
+        let text = MIXED.repeat(300);
+        let subject = Subject::string(text.as_bytes(), text.encode_utf16().count());
+        let marks = mark_positions(text.as_bytes());
+        assert_eq!(marks.len(), text.len().div_ceil(MARK_DISTANCE));
+        for mark in marks {
+            assert_eq!(subject.locate(mark.index, Position::default()), Some(mark));
+        }
+        assert_eq!(mark_positions(b""), [Position::default()]);
     }
 
     #[test]
