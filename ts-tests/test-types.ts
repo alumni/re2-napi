@@ -25,6 +25,10 @@ function test_constructors() {
     assertType<RE2>(re10);
 }
 
+function test_escape() {
+    assertType<string>(RE2.escape('a.b'));
+}
+
 function test_properties() {
     const re = new RE2('abc', 'dgimsuy');
     assertType<string>(re.source);
@@ -217,6 +221,7 @@ function test_setTypes() {
 }
 
 test_constructors();
+test_escape();
 test_properties();
 test_execTypes();
 test_execBufferTypes();

@@ -128,6 +128,8 @@ interface RE2Constructor extends RegExpConstructor {
     readonly prototype: RE2;
 
     unicodeWarningLevel: 'nothing' | 'warnOnce' | 'warn' | 'throw';
+    /** Escapes text for use in a pattern, like `RegExp.escape()`. */
+    escape(text: string): string;
     getUtf8Length(value: string): number;
     getUtf16Length(value: RE2BinaryInput): number;
 

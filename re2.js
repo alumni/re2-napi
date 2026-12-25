@@ -78,5 +78,47 @@ RE2.prototype[Symbol.matchAll] = function (str) {
     return iterateStringMatches(this, String(str));
 };
 
+const inspectSymbol = Symbol.for('nodejs.util.inspect.custom');
+
+// `console.log()` shows a `RegExp` in the same way.
+RE2.prototype[inspectSymbol] = function (depth, options) {
+    // the default for the prototype, and for objects with properties of their own
+    if (this.internalSource === undefined || Object.keys(this).length) {
+        return this;
+    }
+    const text = `/${this.source}/${this.flags}`;
+    return options?.stylize?.(text, 'regexp') ?? text;
+};
+
+const CONTROL_ESCAPES = {
+    '\t': '\\t',
+    '\n': '\\n',
+    '\v': '\\v',
+    '\f': '\\f',
+    '\r': '\\r',
+};
+
+const escapeUnit = (char) => {
+    const code = char.charCodeAt(0);
+    return code > 0xff
+        ? '\\u' + code.toString(16).padStart(4, '0')
+        : '\\x' + code.toString(16).padStart(2, '0');
+};
+
+// `RegExp.escape()`, which Node.js 22 does not have
+RE2.escape = function escape(string) {
+    if (typeof string !== 'string') throw new TypeError('Expected a string.');
+    return (
+        string
+            // RE2 finds U+FFFD in place of a lone surrogate
+            .toWellFormed()
+            .replace(/[\^$\\.*+?()[\]{}|/]/g, '\\$&')
+            .replace(
+                /^[0-9A-Za-z]|[,\-=<>#&!%:;@~'`"\s]/g,
+                (char) => CONTROL_ESCAPES[char] ?? escapeUnit(char),
+            )
+    );
+};
+
 module.exports = RE2;
 module.exports.RE2 = RE2;
