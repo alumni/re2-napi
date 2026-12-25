@@ -348,3 +348,15 @@ test('general flags 2nd', (t) => {
     re = new RE2(/a/s, 'smigyu');
     t.equal(re.flags, 'gimsuy');
 });
+
+test('test general number as the pattern', (t) => {
+    for (const number of [12, 0, -1.5, 1e21, NaN, Infinity]) {
+        const re = new RE2(number, 'g');
+        t.equal(re.source, new RegExp(number).source);
+        t.equal(re.flags, 'gu');
+    }
+    t.deepEqual('112'.match(RE2(12)).slice(), ['12']);
+    for (const value of [true, null, undefined, 12n, Symbol('a')]) {
+        t.throws(() => new RE2(value), TypeError);
+    }
+});

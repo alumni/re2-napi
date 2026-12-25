@@ -36,6 +36,11 @@ impl Pattern {
         let env = call.env;
         Ok(match env.kind(value)? {
             Kind::String => Some(Pattern::new(env.utf8(value)?, Flags::default())),
+            // `RegExp` converts any value, but others than numbers are more likely a mistake
+            Kind::Number => {
+                let text = env.utf8(env.coerce_to_string(value)?)?;
+                Some(Pattern::new(text, Flags::default()))
+            }
             Kind::Object => {
                 if let Some(re2) = env.unwrap(value, &call.data.re2_objects) {
                     Some(Pattern {
