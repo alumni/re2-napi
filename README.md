@@ -1,7 +1,7 @@
 # re2-napi
 
 `RegExp` for Node.js and Bun, made for untrusted text. It has the API of `RegExp`, but uses Google's
-[RE2](https://github.com/google/re2), which finds a match in linear time. `RegExp` can take
+[RE2](https://github.com/google/re2), which searches for a match in linear time. `RegExp` can take
 exponential time, which attackers use for a [ReDoS](https://en.wikipedia.org/wiki/ReDoS):
 
 ```js
@@ -10,6 +10,9 @@ const text = 'a'.repeat(28) + '!';
 /(a+)+$/.test(text); // takes about 18 seconds, and twice as long for each further letter
 new RE2('(a+)+$').test(text); // takes about 0.02 milliseconds
 ```
+
+This is the time for one search. To find [all matches](docs/regexp.md#time-to-find-all-matches), some
+patterns need quadratic time.
 
 It is a drop-in replacement for [node-re2](docs/node-re2.md), and also for `RegExp`, except for
 [what RE2 does differently](docs/regexp.md).

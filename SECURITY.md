@@ -25,14 +25,17 @@ vulnerabilities:
 - A pattern or a text that makes a call crash the process, read or write memory outside its input,
   or return data that is not in the input.
 - A text that makes the time or the memory of a call grow faster than the length of the text and of
-  the result.
+  the result, except for the time that RE2 needs to find all matches.
 - A package on npm that does not match the source. The "Release" workflow publishes all packages
   with [provenance](https://docs.npmjs.com/generating-provenance-statements), and
   `npm audit signatures` verifies that.
 
 These are not:
 
-- The cost of compiling an untrusted pattern. Matching takes linear time with any pattern, but a
+- The time to find all matches. RE2 takes linear time for each search, but with
+  [some patterns](docs/regexp.md#time-to-find-all-matches) quadratic time for all of them. Limit the
+  length of untrusted text for such a pattern.
+- The cost of compiling an untrusted pattern. One search takes linear time with any pattern, but a
   long pattern with many Unicode classes can take hundreds of megabytes before RE2 rejects it. Limit
   the length of patterns that you do not trust.
 - Failures that need your own code to change built-in prototypes, or to detach or resize the input
