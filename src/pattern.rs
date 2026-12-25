@@ -161,6 +161,13 @@ fn push_unicode_class(out: &mut Vec<u8>, escape: u8, mut name: &[u8], in_class: 
     }
 }
 
+/// The size of a class like `[:alpha:]` at the start of the text.
+fn named_class_size(text: &[u8]) -> Option<usize> {
+    let name = text.strip_prefix(b"[:")?;
+    let size = name.windows(2).position(|pair| pair == b":]")?;
+    Some(size + 4)
+}
+
 /// Returns the pattern in the syntax of RE2, or `None` if it can be used as is.
 pub fn translate(pattern: &[u8], multiline: bool) -> Option<Vec<u8>> {
     if pattern.is_empty() {
@@ -262,11 +269,8 @@ pub fn translate(pattern: &[u8], multiline: bool) -> Option<Vec<u8>> {
                 i = end;
                 continue;
             }
-            // `[:alpha:]` in a class
-            b'[' if let Some(name) = pattern[i..].strip_prefix(b"[:")
-                && let Some(size) = name.windows(2).position(|pair| pair == b":]") =>
-            {
-                let end = i + size + 4;
+            b'[' => {
+                let end = i + named_class_size(&pattern[i..]).unwrap_or(1);
                 out.extend_from_slice(&pattern[i..end]);
                 i = end;
                 continue;
