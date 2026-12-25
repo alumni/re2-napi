@@ -185,6 +185,11 @@ pub fn translate(pattern: &[u8], multiline: bool) -> Option<Vec<u8>> {
                 let escape = pattern[i + 1];
                 let next = pattern.get(i + 2).copied();
                 match (escape, next) {
+                    (b'b', _) if in_class => {
+                        out.extend_from_slice(b"\\x08");
+                        i += 2;
+                        changed = true;
+                    }
                     (b'c', Some(letter)) if letter.is_ascii_alphabetic() => {
                         out.extend_from_slice(format!("\\x{:02X}", letter & 31).as_bytes());
                         i += 3;
@@ -246,7 +251,26 @@ pub fn translate(pattern: &[u8], multiline: bool) -> Option<Vec<u8>> {
                 changed = true;
                 continue;
             }
-            b'[' => in_class = true,
+            b'[' if !in_class => {
+                in_class = true;
+                let mut end = i + 1;
+                // for RE2 a `]` at the start is a character of the class
+                for start in *b"^]" {
+                    end += usize::from(pattern.get(end) == Some(&start));
+                }
+                out.extend_from_slice(&pattern[i..end]);
+                i = end;
+                continue;
+            }
+            // `[:alpha:]` in a class
+            b'[' if let Some(name) = pattern[i..].strip_prefix(b"[:")
+                && let Some(size) = name.windows(2).position(|pair| pair == b":]") =>
+            {
+                let end = i + size + 4;
+                out.extend_from_slice(&pattern[i..end]);
+                i = end;
+                continue;
+            }
             b']' => in_class = false,
             _ => {}
         }
@@ -340,6 +364,28 @@ mod tests {
         assert_eq!(text("\\P{Any}"), "[^\\x{0}-\\x{10FFFF}]");
         assert_eq!(text("[\\P{ASCII}]"), "[\\x{80}-\\x{10FFFF}]");
         assert!(text("\\p{scx=Hani}").starts_with("[\\x{B7}\\x{2E80}-"));
+    }
+
+    #[test]
+    fn translates_backspaces() {
+        assert_eq!(text("[\\b]"), "[\\x08]");
+        assert_eq!(text("\\b[^a\\b-\\n]\\b"), "\\b[^a\\x08-\\n]\\b");
+        assert_eq!(text("[\\\\b]"), "same:[\\\\b]");
+        assert_eq!(text("\\[\\b]"), "same:\\[\\b]");
+    }
+
+    #[test]
+    fn finds_the_end_of_classes() {
+        assert_eq!(text("[]\\b]\\b"), "[]\\x08]\\b");
+        assert_eq!(text("[^]\\b]\\b"), "[^]\\x08]\\b");
+        assert_eq!(text("[]]\\b"), "same:[]]\\b");
+        assert_eq!(text("[[]\\b"), "same:[[]\\b");
+        assert_eq!(text("[[:alpha:]\\b]\\b"), "[[:alpha:]\\x08]\\b");
+        assert_eq!(text("[[:\\b]\\b"), "[[:\\x08]\\b");
+        assert_eq!(text("[]\\p{ASCII}]"), "[]\\x{0}-\\x{7F}]");
+        for unfinished in ["[", "[^", "[]", "[^]", "[[:"] {
+            assert_eq!(text(unfinished), format!("same:{unfinished}"));
+        }
     }
 
     #[test]

@@ -88,3 +88,19 @@ test('test source backslashes', (t) => {
     compare('\\/a\\/b', '\\/a\\/b');
     compare('\\/a\\\\/b', '\\/a\\\\\\/b');
 });
+
+test('test source: backspace in a class', (t) => {
+    t.equal(new RE2('[\\b]').internalSource, '[\\x08]');
+    t.equal(new RE2(/[\b]/).source, '[\\b]');
+    t.ok(new RE2('^[\\b]$').test('\b'));
+    t.notOk(new RE2('[\\b]').test('b \\'));
+    t.equal('a b'.replace(new RE2('\\bb[^\\b]?'), '-'), 'a -');
+    t.ok(new RE2.Set(['[\\b]']).test('\b'));
+});
+
+test('test source: a bracket at the start of a class', (t) => {
+    // RE2 takes it as a character, and RegExp as the end of the class
+    t.deepEqual(']a-'.match(new RE2('[]a]', 'g')), [']', 'a']);
+    t.deepEqual(']a-'.match(new RE2('[^]a]', 'g')), ['-']);
+    t.deepEqual('é]a'.match(new RE2('[]\\p{ASCII}]+')).slice(), [']a']);
+});
