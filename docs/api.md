@@ -25,7 +25,8 @@ String(new RE2(/b+/gi, 'm')); // '/b+/mu'
 ```
 
 `new RE2(pattern, flags)` takes a string, a `RegExp`, another `RE2`, or [binary data](#binary-input)
-in UTF-8 as the pattern. Flags in the second argument replace those of the pattern. `new` is optional.
+in UTF-8 as the pattern. A number counts as a string. Flags in the second argument replace those of
+the pattern. `new` is optional.
 
 It throws a `SyntaxError` for a pattern that RE2 does not support, so compile patterns once, when
 your program starts. Compiling costs much more than matching.
@@ -188,6 +189,9 @@ new RE2.Set(['a', 'b']).sources; // ['a', 'b']
 
 ## Static members
 
+- `RE2.escape(string)` escapes text for use in a pattern, like
+  [`RegExp.escape()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/escape),
+  but also in Node.js 22, which does not have that.
 - `RE2.getUtf8Length(string)` returns the size of a string in UTF-8, in bytes.
 - `RE2.getUtf16Length(data)` returns the length that UTF-8 data has as a string, or -1 if it is not
   binary.
@@ -196,6 +200,8 @@ new RE2.Set(['a', 'b']).sources; // ['a', 'b']
   the whole process, worker threads included, but in the WebAssembly build only to the current thread.
 
 ```js
+RE2.escape('1.5 €'); // '\\x31\\.5\\x20€'
+new RE2(RE2.escape('1.5 €') + '$').test('for 1.5 €'); // true
 RE2.getUtf8Length('é'); // 2
 RE2.getUtf16Length(Buffer.from('é')); // 1
 ```

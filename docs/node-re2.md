@@ -27,8 +27,11 @@ In most of these, this package does what `RegExp` does:
 
 - `source`, `flags`, and the other properties are accessors of the prototype, as in `RegExp`, and so
   is `lastIndex`. In node-re2 each object has its own. You can see that only with
-  `Object.keys()`, `hasOwnProperty()`, `console.log()`, and when you assign to a read-only property
-  in strict mode, which throws here.
+  `Object.keys()`, `hasOwnProperty()`, and when you assign to a read-only property in strict mode,
+  which throws here.
+- `[\b]` is a backspace, and a number can be the pattern. In node-re2 both throw.
+- `RE2.escape()`, which node-re2 does not have.
+- `console.log()` shows an object as its pattern, like `/a+/gu`.
 - The names in the `groups` argument of a replacer function are in the order of the pattern, not
   of the alphabet.
 - A `lastIndex` inside a surrogate pair moves to the end of the pair. node-re2 does that too, but
