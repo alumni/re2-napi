@@ -67,7 +67,6 @@ if (systems.length !== config.targets.length) {
     throw new Error('Not every target has a package');
 }
 const optionalDependencies = {};
-const readmeFilename = 'README.md';
 const pack = (directory) =>
     // the shell is for Windows, where pnpm can be a .cmd file
     execFileSync('pnpm', ['pack', '--pack-destination', output], {
@@ -117,10 +116,9 @@ for (const system of systems) {
         );
     }
     fs.writeFileSync(
-        path.join(directory, readmeFilename),
+        path.join(directory, 'README.md'),
         `# ${manifest.name}\n\nThe binary of [re2-napi](https://www.npmjs.com/package/re2-napi) for ${system}. Install \`re2-napi\` instead.\n`,
     );
-    manifest.readmeFilename = readmeFilename;
     writeJson(manifestFile, manifest);
     fs.copyFileSync(inRoot('artifacts', name), path.join(directory, name));
     optionalDependencies[manifest.name] = version;
@@ -135,7 +133,6 @@ try {
     const manifest = {
         ...readJson(packageFile),
         optionalDependencies,
-        readmeFilename,
     };
     // only for development
     for (const field of ['devDependencies', 'napi', 'scripts']) {
