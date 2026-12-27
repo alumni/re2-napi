@@ -78,7 +78,7 @@ For full speed, build the addon from source, and install its directory: `npm ins
 ## Performance
 
 `RegExp` is faster for most calls, so use this package where a pattern or a text can be hostile, not
-for speed. The WebAssembly build is slower than the native one: most calls take 2 to 8 times as long.
+for speed. The WebAssembly build is slower than the native one: most calls take 2 to 9 times as long.
 See [Performance](docs/performance.md) for results and advice.
 
 ## Development

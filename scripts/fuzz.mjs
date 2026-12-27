@@ -17,17 +17,6 @@ const { values: options } = parseArgs({
 const Ours = require('../re2.js');
 const Theirs = require(options.engine);
 
-// node-re2 1.27.3 has bugs that this package and later versions of node-re2 do not have, so inputs
-// that show them are left out. Remove this when the next version of node-re2 is out.
-const hasOldBugs = (() => {
-    const re = new Theirs('a', 'u');
-    re.lastIndex = 1;
-    return !re.exec('ab');
-})();
-
-// node-re2 1.27.3 does not have these either
-const hasOffsets = 'offsets' in Theirs.prototype;
-
 // mulberry32
 let state = Number(options.seed) | 0;
 const random = () => {
@@ -63,15 +52,13 @@ const ATOMS = [
         '\\p{Emoji}',
         '\\p{Lu}',
     ],
-    ...(hasOldBugs
-        ? []
-        : [
-              '\\cj',
-              '\\ud83d\\ude00',
-              '[\\ud83d\\ude00a]',
-              '\\P{Lowercase}',
-              '\\P{Any}',
-          ]),
+    ...[
+        '\\cj',
+        '\\ud83d\\ude00',
+        '[\\ud83d\\ude00a]',
+        '\\P{Lowercase}',
+        '\\P{Any}',
+    ],
     // errors
     ...[
         '\\1',
@@ -109,14 +96,6 @@ const makePattern = (depth) => {
             return `${inner()}|${inner()}`;
         default:
             return inner() + inner();
-    }
-};
-
-const makeWholePattern = (depth) => {
-    for (;;) {
-        const pattern = makePattern(depth);
-        // two atoms can make `\ca`, or `\P{ASCII}` outside a class
-        if (!hasOldBugs || !/\\c[a-z]|\\\[\\P/.test(pattern)) return pattern;
     }
 };
 
@@ -173,7 +152,7 @@ const attempt = (fn) => {
 const PROPERTIES = [
     ...['source', 'flags', 'global', 'ignoreCase', 'multiline', 'dotAll'],
     ...['unicode', 'sticky', 'hasIndices', 'lastIndex', 'internalSource'],
-    ...(hasOffsets ? ['groupNames'] : []),
+    'groupNames',
 ];
 
 // the order of names in `groups` differs: ours is the order of RegExp
@@ -213,19 +192,15 @@ const makeCall = () => {
         ['replace template', (re) => re.replace(subject, template)],
         ['replace function', (re) => re.replace(subject, mapper)],
         ['matchAll', (re) => [...re[Symbol.matchAll](subject)]],
-        ...(hasOffsets
-            ? [
-                  ['matchAll method', (re) => [...re.matchAll(subject)]],
-                  [
-                      'offsets x2',
-                      (re) => [
-                          re.offsets(subject, offsetsOptions),
-                          re.lastIndex,
-                          re.offsets(subject, offsetsOptions),
-                      ],
-                  ],
-              ]
-            : []),
+        ['matchAll method', (re) => [...re.matchAll(subject)]],
+        [
+            'offsets x2',
+            (re) => [
+                re.offsets(subject, offsetsOptions),
+                re.lastIndex,
+                re.offsets(subject, offsetsOptions),
+            ],
+        ],
     ]);
     return {
         name: run[0],
@@ -238,25 +213,8 @@ const makeCall = () => {
     };
 };
 
-// Tells if node-re2 1.27.3 gets a call wrong because of `lastIndex`: inside a surrogate pair it is
-// off by one, and it uses the index where RegExp does not, or fails to reset it.
-const isMishandled = ({ global, sticky, lastIndex }, name, subject) => {
-    if (
-        typeof subject === 'string' &&
-        /^[\udc00-\udfff]/.test(subject.slice(lastIndex))
-    ) {
-        return true;
-    }
-    if (name.startsWith('exec')) return !global && !sticky;
-    if (name === 'match') return global || !sticky;
-    return (
-        name.startsWith('replace') &&
-        lastIndex > (subject.byteLength ?? subject.length)
-    );
-};
-
 const checkRegExp = () => {
-    const pattern = makeWholePattern(4);
+    const pattern = makePattern(4);
     const flags = makeFlags();
     const argument = chance(0.85)
         ? pattern
@@ -272,11 +230,6 @@ const checkRegExp = () => {
                 copy: PROPERTIES.map((name) => copy[name]),
                 results: calls.map(({ name, run, subject, lastIndex }) => {
                     if (lastIndex !== undefined) re.lastIndex = lastIndex;
-                    // the call before can leave such an index too
-                    const text =
-                        name === 'matchAll' ? String(subject) : subject;
-                    if (hasOldBugs && isMishandled(re, name, text))
-                        re.lastIndex = 0;
                     return [attempt(() => run(re)), re.lastIndex];
                 }),
             };
@@ -285,7 +238,7 @@ const checkRegExp = () => {
 };
 
 const checkSet = () => {
-    const patterns = Array.from({ length: int(5) }, () => makeWholePattern(2));
+    const patterns = Array.from({ length: int(5) }, () => makePattern(2));
     const flags = pick(['', 'i', 'm', 's', 'u', 'gimsuy', 'x']);
     const options = pick([
         undefined,
@@ -334,7 +287,9 @@ while (Date.now() < deadline) {
     const { run, input } = chance(0.85) ? checkRegExp() : checkSet();
     const theirs = run(Theirs);
     const ours = run(Ours);
-    if (!isDeepStrictEqual(ours, theirs)) {
+    // node-re2 1.28.0 refuses a backspace in a class, `[\b]`, which its next version has
+    const isRefused = theirs.message === 'invalid escape sequence: \\b';
+    if (!isRefused && !isDeepStrictEqual(ours, theirs)) {
         const { calls = input.subjects, ...rest } = input;
         const report = { ...rest, theirs, ours };
         if (theirs.results && ours.results) {

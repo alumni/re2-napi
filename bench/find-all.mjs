@@ -1,8 +1,8 @@
 // All matches of a text: where they are with offsets(), and what they are with matchAll() and with
 // a loop over exec().
 //
-// node-re2 1.27.3 has neither offsets() nor a matchAll() method. There, a loop over exec() does the
-// same work, which is what a program has to do without them.
+// node-re2 before 1.28.0 has neither offsets() nor a matchAll() method. There, a loop over exec()
+// does the same work, which is what a program has to do without them.
 
 import { RE2 } from '../re2.js';
 
