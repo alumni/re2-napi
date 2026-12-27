@@ -1,10 +1,11 @@
-import test from 'tape-six';
-import { RE2 } from '../re2.js';
+import t from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
+import test from 'node:test';
+import { RE2 } from '../re2.js';
 
 // tests
 
-test('test search', (t) => {
+test('test search', () => {
     const str = 'Total is 42 units.';
 
     let re = new RE2(/\d+/i);
@@ -24,7 +25,7 @@ test('test search', (t) => {
     t.equal(result, -1);
 });
 
-test('test search invalid', (t) => {
+test('test search invalid', () => {
     const re = RE2('');
 
     try {
@@ -39,7 +40,7 @@ test('test search invalid', (t) => {
     }
 });
 
-test('test search unicode', (t) => {
+test('test search unicode', () => {
     const str = 'Всего 42 штуки.';
 
     let re = new RE2(/\d+/i);
@@ -59,7 +60,7 @@ test('test search unicode', (t) => {
     t.equal(result, -1);
 });
 
-test('test search buffer', (t) => {
+test('test search buffer', () => {
     const buf = Buffer.from('Всего 42 штуки.');
 
     let re = new RE2(/\d+/i);
@@ -79,7 +80,7 @@ test('test search buffer', (t) => {
     t.equal(result, -1);
 });
 
-test('test search sticky', (t) => {
+test('test search sticky', () => {
     const str = 'Total is 42 units.';
 
     let re = new RE2(/\d+/y);

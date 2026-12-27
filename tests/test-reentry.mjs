@@ -1,7 +1,8 @@
+import t from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import test from 'node:test';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
-import test from 'tape-six';
 import { RE2 } from '../re2.js';
 
 setFlagsFromString('--expose-gc');
@@ -23,7 +24,7 @@ const release = (buffer) => {
 
 // tests
 
-test('test a replacer that reuses its RE2 object on another string', (t) => {
+test('test a replacer that reuses its RE2 object on another string', () => {
     const run = (Engine) => {
         const re = new Engine('a', 'gu');
         const text = 'a'.repeat(SIZE) + 'é';
@@ -41,7 +42,7 @@ test('test a replacer that reuses its RE2 object on another string', (t) => {
     t.ok(run(RE2) === run(RegExp));
 });
 
-test('test a replacer that reuses its RE2 object on the same string', (t) => {
+test('test a replacer that reuses its RE2 object on the same string', () => {
     const run = (Engine) => {
         const re = new Engine('a', 'gu');
         const text = 'a'.repeat(SIZE) + 'é';
@@ -59,7 +60,7 @@ test('test a replacer that reuses its RE2 object on the same string', (t) => {
     t.ok(run(RE2) === run(RegExp));
 });
 
-test('test a nested replace keeps the type of its subject', (t) => {
+test('test a nested replace keeps the type of its subject', () => {
     const re = new RE2('a', 'u');
     t.equal(
         'aa'.replace(re, () => (re.test(Buffer.from('bbbb')), 'b')),
@@ -70,7 +71,7 @@ test('test a nested replace keeps the type of its subject', (t) => {
     t.equal(result.toString(), 'ba');
 });
 
-test('test a replacer that detaches or resizes its subject', (t) => {
+test('test a replacer that detaches or resizes its subject', () => {
     const re = new RE2('a', 'gu');
     const expected = Buffer.alloc(SIZE, 0x62);
 
@@ -86,7 +87,7 @@ test('test a replacer that detaches or resizes its subject', (t) => {
     t.ok(re.replace(resized, () => (resized.resize(0), 'b')).equals(expected));
 });
 
-test('test a replacement is converted before the subject is read', (t) => {
+test('test a replacement is converted before the subject is read', () => {
     const re = new RE2('a', 'gu');
 
     const forObject = bytes({ maxByteLength: SIZE });
@@ -101,7 +102,7 @@ test('test a replacement is converted before the subject is read', (t) => {
     t.equal(re.replace(forFlag, replacer).toString(), 'bb');
 });
 
-test('test conversions run in the order of RegExp', (t) => {
+test('test conversions run in the order of RegExp', () => {
     const run = (Engine) => {
         const order = [];
         const subject = { toString: () => (order.push('subject'), 'a') };
@@ -119,7 +120,7 @@ test('test conversions run in the order of RegExp', (t) => {
     t.deepEqual(run(RE2), run(RegExp));
 });
 
-test('test an exception from useBuffers reaches the caller', (t) => {
+test('test an exception from useBuffers reaches the caller', () => {
     const replacer = () => 'b';
     Object.defineProperty(replacer, 'useBuffers', {
         get() {
@@ -129,14 +130,14 @@ test('test an exception from useBuffers reaches the caller', (t) => {
     t.throws(() => new RE2('a', 'u').replace('a', replacer), RangeError);
 });
 
-test('test a replacer result keeps its NUL characters', (t) => {
+test('test a replacer result keeps its NUL characters', () => {
     t.equal(
         'a-b'.replace(new RE2('-', 'u'), () => '\0+\0'),
         'a\0+\0b',
     );
 });
 
-test('test results ignore setters of Array.prototype', (t) => {
+test('test results ignore setters of Array.prototype', () => {
     const names = ['0', '1', 'index', 'input', 'groups', 'indices'];
     let calls = 0;
     const set = () => ++calls;
@@ -176,7 +177,7 @@ test('test results ignore setters of Array.prototype', (t) => {
 
 // The traps of a Proxy run JavaScript, which could free the memory of a subject in the middle of
 // a call. More than 256 items take several calls of a helper, with reads of the subject between.
-test('test results ignore a Proxy among the prototypes of arrays', (t) => {
+test('test results ignore a Proxy among the prototypes of arrays', () => {
     const count = 300;
     const text = 'a'.repeat(count);
     const subject = Buffer.from(text);
@@ -241,7 +242,7 @@ const warningProbe = async (path) => {
     console.log(JSON.stringify([kept.length, ...found]));
 };
 
-test('test a warning handler that detaches a binary pattern', (t) => {
+test('test a warning handler that detaches a binary pattern', () => {
     const path = JSON.stringify(new URL('../re2.js', import.meta.url).href);
     const child = spawnSync(
         process.execPath,

@@ -1,7 +1,8 @@
-import test from 'tape-six';
+import t from 'node:assert/strict';
+import test from 'node:test';
 import { RE2 } from '../re2.js';
 
-test('test escape()', (t) => {
+test('test escape()', () => {
     t.equal(RE2.escape(''), '');
     t.equal(RE2.escape('a.b'), '\\x61\\.b');
     t.equal(RE2.escape('1a'), '\\x31a');
@@ -26,8 +27,8 @@ for (let code = 0; code < 0x3100; ++code)
     characters.push(String.fromCharCode(code));
 characters.push('\ufeff', '\ufffd', '\uffff', '😀', '\u{10ffff}');
 
-test('test escape() like RegExp', (t) => {
-    if (!RegExp.escape) return t.skipTest('no RegExp.escape()');
+test('test escape() like RegExp', (context) => {
+    if (!RegExp.escape) return context.skip('no RegExp.escape()');
     const differences = characters.filter(
         (character) =>
             RE2.escape(character) !== RegExp.escape(character) ||
@@ -36,7 +37,7 @@ test('test escape() like RegExp', (t) => {
     t.deepEqual(differences, []);
 });
 
-test('test escape() finds the text', (t) => {
+test('test escape() finds the text', () => {
     const finds = (text) => {
         const pattern = RE2.escape(text);
         return (

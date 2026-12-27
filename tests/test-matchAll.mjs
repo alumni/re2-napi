@@ -1,5 +1,6 @@
-import test from 'tape-six';
+import t from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
+import test from 'node:test';
 import { RE2 } from '../re2.js';
 
 // tests
@@ -7,7 +8,7 @@ import { RE2 } from '../re2.js';
 // These tests are copied from MDN:
 // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/matchAll
 
-test('test matchAll', (t) => {
+test('test matchAll', () => {
     const str = 'test1test2';
     const re = new RE2(/t(e)(st(\d?))/g);
     const result = Array.from(str.matchAll(re));
@@ -29,7 +30,7 @@ test('test matchAll', (t) => {
     t.equal(result[1][3], '2');
 });
 
-test('test matchAll iterator', (t) => {
+test('test matchAll iterator', () => {
     const str = 'table football, foosball';
     const re = new RE2('foo[a-z]*', 'g');
 
@@ -45,7 +46,7 @@ test('test matchAll iterator', (t) => {
     }
 });
 
-test('test matchAll non global', (t) => {
+test('test matchAll non global', () => {
     const re = RE2('b');
 
     try {
@@ -56,7 +57,7 @@ test('test matchAll non global', (t) => {
     }
 });
 
-test('test matchAll lastIndex', (t) => {
+test('test matchAll lastIndex', () => {
     const re = RE2('[a-c]', 'g');
     re.lastIndex = 1;
 
@@ -69,7 +70,7 @@ test('test matchAll lastIndex', (t) => {
     }
 });
 
-test('test matchAll empty match', (t) => {
+test('test matchAll empty match', () => {
     const str = 'foo';
     // Matches empty strings, but should not cause an infinite loop
     const re = new RE2('(?:)', 'g');
@@ -81,7 +82,7 @@ test('test matchAll empty match', (t) => {
     }
 });
 
-test('test matchAll empty match steps over surrogate pairs', (t) => {
+test('test matchAll empty match steps over surrogate pairs', () => {
     const str = '😀a😀';
     const indices = Array.from(
         str.matchAll(new RE2('b*', 'g')),
@@ -93,7 +94,7 @@ test('test matchAll empty match steps over surrogate pairs', (t) => {
     t.deepEqual(indices, [0, 2, 3, 5]);
 });
 
-test('test matchAll converts a non-string argument to a string', (t) => {
+test('test matchAll converts a non-string argument to a string', () => {
     const buffer = Buffer.from('a1b😀');
     const result = Array.from(new RE2('\\d*', 'g')[Symbol.matchAll](buffer));
     const expected = Array.from(
@@ -129,7 +130,7 @@ const inputs = (bytes) => {
     };
 };
 
-test('test matchAll method on strings', (t) => {
+test('test matchAll method on strings', () => {
     for (const [pattern, str] of [
         ['t(e)(st(\\d?))', 'test1test2'],
         ['b*', '😀a😀'],
@@ -141,7 +142,7 @@ test('test matchAll method on strings', (t) => {
     t.equal(Array.from(new RE2('\\d', 'g').matchAll(123)).length, 3);
 });
 
-test('test matchAll method on bytes', (t) => {
+test('test matchAll method on bytes', () => {
     const bytes = toBytes('тест матч1 матч2');
     for (const [name, input] of Object.entries(inputs(bytes))) {
         const re = new RE2('матч(?<digit>\\d)', 'g');
@@ -165,7 +166,7 @@ test('test matchAll method on bytes', (t) => {
     }
 });
 
-test('test matchAll method on bytes with empty matches', (t) => {
+test('test matchAll method on bytes with empty matches', () => {
     const cut = toBytes('a😀').slice(0, 3);
     for (const bytes of [
         toBytes(''),
@@ -190,7 +191,7 @@ test('test matchAll method on bytes with empty matches', (t) => {
     t.deepEqual(indices, [0, 4, 5, 9]);
 });
 
-test('test matchAll method keeps lastIndex', (t) => {
+test('test matchAll method keeps lastIndex', () => {
     const re = new RE2('[a-c]', 'g');
     re.lastIndex = 1;
     t.deepEqual(Array.from(re.matchAll(toBytes('abc')), String), ['b', 'c']);
@@ -203,7 +204,7 @@ test('test matchAll method keeps lastIndex', (t) => {
     ]);
 });
 
-test('test matchAll copies lastIndex when it is called', (t) => {
+test('test matchAll copies lastIndex when it is called', () => {
     for (const start of [
         (re) => re.matchAll('aaa'),
         (re) => re.matchAll(toBytes('aaa')),
@@ -221,7 +222,7 @@ test('test matchAll copies lastIndex when it is called', (t) => {
     }
 });
 
-test('test matchAll method requires the g flag', (t) => {
+test('test matchAll method requires the g flag', () => {
     t.throws(() => new RE2('b').matchAll('abc'), TypeError);
     t.throws(() => new RE2('b', 'y').matchAll(toBytes('abc')), TypeError);
 });

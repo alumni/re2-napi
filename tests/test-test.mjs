@@ -1,13 +1,14 @@
-import test from 'tape-six';
-import { RE2 } from '../re2.js';
+import t from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
+import test from 'node:test';
+import { RE2 } from '../re2.js';
 
 // tests
 
 // These tests are copied from MDN:
 // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/test
 
-test('test test from exec', (t) => {
+test('test test from exec', () => {
     let re = new RE2('quick\\s(brown).+?(jumps)', 'i');
 
     t.equal(re.test('The Quick Brown Fox Jumps Over The Lazy Dog'), true);
@@ -19,15 +20,15 @@ test('test test from exec', (t) => {
     re = new RE2('ab*', 'g');
 
     t.ok(re.test('abbcdefabh'));
-    t.notOk(re.test('qwerty'));
+    t.ok(!re.test('qwerty'));
 
     re = new RE2('(hello \\S+)');
 
     t.ok(re.test('This is a hello world!'));
-    t.notOk(re.test('This is a Hello world!'));
+    t.ok(!re.test('This is a Hello world!'));
 });
 
-test('test test successive', (t) => {
+test('test test successive', () => {
     const str = 'abbcdefabh';
 
     const re = new RE2('ab*', 'g');
@@ -43,10 +44,10 @@ test('test test successive', (t) => {
 
     result = re.test(str);
 
-    t.notOk(result);
+    t.ok(!result);
 });
 
-test('test test simple', (t) => {
+test('test test simple', () => {
     const str = 'abbcdefabh';
 
     const re1 = new RE2('ab*', 'g');
@@ -56,17 +57,17 @@ test('test test simple', (t) => {
     t.ok(re2.test(str));
 
     const re3 = new RE2('abc');
-    t.notOk(re3.test(str));
+    t.ok(!re3.test(str));
 });
 
-test('test test anchored to beginning', (t) => {
+test('test test anchored to beginning', () => {
     const re = RE2('^hello', 'g');
 
     t.ok(re.test('hellohello'));
-    t.notOk(re.test('hellohello'));
+    t.ok(!re.test('hellohello'));
 });
 
-test('test test invalid', (t) => {
+test('test test invalid', () => {
     const re = RE2('');
 
     try {
@@ -81,7 +82,7 @@ test('test test invalid', (t) => {
     }
 });
 
-test('test test anchor 1', (t) => {
+test('test test anchor 1', () => {
     const re = new RE2('b|^a', 'g');
 
     let result = re.test('aabc');
@@ -93,10 +94,10 @@ test('test test anchor 1', (t) => {
     t.equal(re.lastIndex, 3);
 
     result = re.test('aabc');
-    t.notOk(result);
+    t.ok(!result);
 });
 
-test('test test anchor 2', (t) => {
+test('test test anchor 2', () => {
     const re = new RE2('(?:^a)', 'g');
 
     let result = re.test('aabc');
@@ -104,32 +105,32 @@ test('test test anchor 2', (t) => {
     t.equal(re.lastIndex, 1);
 
     result = re.test('aabc');
-    t.notOk(result);
+    t.ok(!result);
 });
 
 // Unicode tests
 
-test('test test unicode', (t) => {
+test('test test unicode', () => {
     let re = new RE2('охотник\\s(желает).+?(где)', 'i');
 
     t.ok(re.test('Каждый Охотник Желает Знать Где Сидит Фазан'));
     t.ok(re.test('кАЖДЫЙ оХОТНИК жЕЛАЕТ зНАТЬ гДЕ сИДИТ фАЗАН'));
     t.ok(re.test('каждый охотник желает знать где сидит фазан'));
     t.ok(re.test('КАЖДЫЙ ОХОТНИК ЖЕЛАЕТ ЗНАТЬ ГДЕ СИДИТ ФАЗАН'));
-    t.notOk(re.test('Кажный Стрелок Хочет Найти Иде Прячется Птица'));
+    t.ok(!re.test('Кажный Стрелок Хочет Найти Иде Прячется Птица'));
 
     re = new RE2('аб*', 'g');
 
     t.ok(re.test('аббвгдеабё'));
-    t.notOk(re.test('йцукен'));
+    t.ok(!re.test('йцукен'));
 
     re = new RE2('(привет \\S+)');
 
     t.ok(re.test('Это просто привет всем.'));
-    t.notOk(re.test('Это просто Привет всем.'));
+    t.ok(!re.test('Это просто Привет всем.'));
 });
 
-test('test test unicode subsequent', (t) => {
+test('test test unicode subsequent', () => {
     const str = 'аббвгдеабё';
 
     const re = new RE2('аб*', 'g');
@@ -145,39 +146,39 @@ test('test test unicode subsequent', (t) => {
 
     result = re.test(str);
 
-    t.notOk(result);
+    t.ok(!result);
 });
 
 // Buffer tests
 
-test('test test buffer', (t) => {
+test('test test buffer', () => {
     let re = new RE2('охотник\\s(желает).+?(где)', 'i');
 
     t.ok(re.test(Buffer.from('Каждый Охотник Желает Знать Где Сидит Фазан')));
     t.ok(re.test(Buffer.from('кАЖДЫЙ оХОТНИК жЕЛАЕТ зНАТЬ гДЕ сИДИТ фАЗАН')));
     t.ok(re.test(Buffer.from('каждый охотник желает знать где сидит фазан')));
     t.ok(re.test(Buffer.from('КАЖДЫЙ ОХОТНИК ЖЕЛАЕТ ЗНАТЬ ГДЕ СИДИТ ФАЗАН')));
-    t.notOk(
-        re.test(Buffer.from('Кажный Стрелок Хочет Найти Иде Прячется Птица')),
+    t.ok(
+        !re.test(Buffer.from('Кажный Стрелок Хочет Найти Иде Прячется Птица')),
     );
 
     re = new RE2('аб*', 'g');
 
     t.ok(re.test(Buffer.from('аббвгдеабё')));
-    t.notOk(re.test(Buffer.from('йцукен')));
+    t.ok(!re.test(Buffer.from('йцукен')));
 
     re = new RE2('(привет \\S+)');
 
     t.ok(re.test(Buffer.from('Это просто привет всем.')));
-    t.notOk(re.test(Buffer.from('Это просто Привет всем.')));
+    t.ok(!re.test(Buffer.from('Это просто Привет всем.')));
 });
 
 // Sticky tests
 
-test('test test sticky', (t) => {
+test('test test sticky', () => {
     const re = new RE2('\\s+', 'y');
 
-    t.notOk(re.test('Hello world, how are you?'));
+    t.ok(!re.test('Hello world, how are you?'));
 
     re.lastIndex = 5;
 
@@ -186,7 +187,7 @@ test('test test sticky', (t) => {
 
     const re2 = new RE2('\\s+', 'gy');
 
-    t.notOk(re2.test('Hello world, how are you?'));
+    t.ok(!re2.test('Hello world, how are you?'));
 
     re2.lastIndex = 5;
 
@@ -194,7 +195,7 @@ test('test test sticky', (t) => {
     t.equal(re2.lastIndex, 6);
 });
 
-test('test many objects in any order', (t) => {
+test('test many objects in any order', () => {
     const count = 50;
     let list = Array.from({ length: count }, (_, i) => new RE2(`^${i}$`, 'u'));
     const isRight = (i, j) => list[i].test(String(j)) === (i === j);

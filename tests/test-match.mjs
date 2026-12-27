@@ -1,13 +1,14 @@
-import test from 'tape-six';
-import { RE2 } from '../re2.js';
+import t from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
+import test from 'node:test';
+import { RE2 } from '../re2.js';
 
 // tests
 
 // These tests are copied from MDN:
 // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/match
 
-test('test match', (t) => {
+test('test match', () => {
     const str = 'For more information, see Chapter 3.4.5.1';
 
     const re = new RE2(/(chapter \d+(\.\d)*)/i);
@@ -21,7 +22,7 @@ test('test match', (t) => {
     t.equal(result[2], '.1');
 });
 
-test('test_matchGlobal', (t) => {
+test('test_matchGlobal', () => {
     const re = new RE2(/[A-E]/gi);
     const result = re.match(
         'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
@@ -30,7 +31,7 @@ test('test_matchGlobal', (t) => {
     t.deepEqual(result, ['A', 'B', 'C', 'D', 'E', 'a', 'b', 'c', 'd', 'e']);
 });
 
-test('test match fail', (t) => {
+test('test match fail', () => {
     const re = new RE2('(a+)?(b+)?');
     let result = re.match('aaabb');
 
@@ -43,7 +44,7 @@ test('test match fail', (t) => {
     t.equal(result[2], undefined);
 });
 
-test('test match invalid', (t) => {
+test('test match invalid', () => {
     const re = RE2('');
 
     try {
@@ -60,7 +61,7 @@ test('test match invalid', (t) => {
 
 // Unicode tests
 
-test('test match unicode', (t) => {
+test('test match unicode', () => {
     const str = 'Это ГЛАВА 3.4.5.1';
 
     const re = new RE2(/(глава \d+(\.\d)*)/i);
@@ -76,7 +77,7 @@ test('test match unicode', (t) => {
 
 // Buffer tests
 
-test('test match buffer', (t) => {
+test('test match buffer', () => {
     const buf = Buffer.from('Это ГЛАВА 3.4.5.1');
 
     const re = new RE2(/(глава \d+(\.\d)*)/i);
@@ -98,7 +99,7 @@ test('test match buffer', (t) => {
 
 // Sticky tests
 
-test('test match sticky', (t) => {
+test('test match sticky', () => {
     const re = new RE2('\\s+', 'y');
 
     t.equal(re.match('Hello world, how are you?'), null);
@@ -129,7 +130,7 @@ test('test match sticky', (t) => {
 
 // empty-match global tests (GHSA-6hxr-mr5r-9836)
 
-test('test match global empty match terminates', (t) => {
+test('test match global empty match terminates', () => {
     // A zero-width match must advance the cursor, otherwise the global loop
     // spins forever growing native memory. Results must match the built-in engine.
     for (const [pattern, subject] of [
@@ -162,7 +163,7 @@ test('test match global empty match terminates', (t) => {
 
 // hasIndices tests
 
-test('test match has indices', (t) => {
+test('test match has indices', () => {
     const re = new RE2('(aa)(?<b>b)?(?<c>ccc)', 'd'),
         str1 = '1aabccc2',
         str2 = '1aaccc2';
@@ -171,7 +172,7 @@ test('test match has indices', (t) => {
     t.deepEqual(str2.match(re), re.exec(str2));
 });
 
-test('test match has indices after a sticky start', (t) => {
+test('test match has indices after a sticky start', () => {
     for (const [text, start] of [
         ['xxab', 2],
         ['éé😀ab', 4],
@@ -199,16 +200,16 @@ test('test match has indices after a sticky start', (t) => {
     }
 });
 
-test('test match has indices global', (t) => {
+test('test match has indices global', () => {
     const re = new RE2('(?<zzz>a)', 'dg'),
         result = 'abca'.match(re);
 
     t.deepEqual(result, ['a', 'a']);
-    t.notOk('indices' in result);
-    t.notOk('groups' in result);
+    t.ok(!('indices' in result));
+    t.ok(!('groups' in result));
 });
 
-test('test match lastIndex', (t) => {
+test('test match lastIndex', () => {
     const re = new RE2(/./g),
         pattern = 'Я123';
 

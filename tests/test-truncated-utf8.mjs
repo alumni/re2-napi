@@ -1,6 +1,7 @@
-import test from 'tape-six';
-import { RE2 } from '../re2.js';
+import t from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
+import test from 'node:test';
+import { RE2 } from '../re2.js';
 
 // Buffer input is passed to C++ verbatim (only strings are re-encoded), so a
 // multi-byte lead byte at the very end promises continuation bytes the buffer
@@ -18,7 +19,7 @@ const truncated = [
     ['4-byte lead', 0xf0],
 ];
 
-test('replace: truncated trailing lead byte does not over-read', (t) => {
+test('replace: truncated trailing lead byte does not over-read', () => {
     for (const [name, lead] of truncated) {
         const input = Buffer.from([0x41, lead]);
         const result = new RE2('', 'g').replace(input, '');
@@ -27,7 +28,7 @@ test('replace: truncated trailing lead byte does not over-read', (t) => {
     }
 });
 
-test('replace with callback: truncated trailing lead byte does not over-read', (t) => {
+test('replace with callback: truncated trailing lead byte does not over-read', () => {
     for (const [name, lead] of truncated) {
         const input = Buffer.from([0x41, lead]);
         const result = new RE2('', 'g').replace(input, () => '');
@@ -36,7 +37,7 @@ test('replace with callback: truncated trailing lead byte does not over-read', (
     }
 });
 
-test('replace: truncated lead byte in the replacement does not over-read', (t) => {
+test('replace: truncated lead byte in the replacement does not over-read', () => {
     for (const [name, lead] of truncated) {
         const replacement = Buffer.from([0x42, lead]);
         const result = new RE2('A', 'g').replace(Buffer.from('A'), replacement);
@@ -45,7 +46,7 @@ test('replace: truncated lead byte in the replacement does not over-read', (t) =
     }
 });
 
-test('split: truncated trailing lead byte does not over-read', (t) => {
+test('split: truncated trailing lead byte does not over-read', () => {
     for (const [name, lead] of truncated) {
         const input = Buffer.from([0x41, lead]);
         const pieces = new RE2('', 'g').split(input);
@@ -59,7 +60,7 @@ test('split: truncated trailing lead byte does not over-read', (t) => {
     }
 });
 
-test('match: truncated trailing lead byte keeps the final empty match', (t) => {
+test('match: truncated trailing lead byte keeps the final empty match', () => {
     const inputs = [
         ...truncated.map(([name, lead]) => [name, [0x41, lead]]),
         ['1 of 3 continuations', [0x41, 0xf0, 0x9f]],
@@ -78,7 +79,7 @@ test('match: truncated trailing lead byte keeps the final empty match', (t) => {
     }
 });
 
-test('partially truncated 4-byte sequence does not over-read', (t) => {
+test('partially truncated 4-byte sequence does not over-read', () => {
     // 0xF0 promises 3 continuations; supply only 1 and 2.
     for (const tail of [
         [0xf0, 0x9f],
@@ -90,7 +91,7 @@ test('partially truncated 4-byte sequence does not over-read', (t) => {
     }
 });
 
-test('well-formed trailing multi-byte characters still round-trip', (t) => {
+test('well-formed trailing multi-byte characters still round-trip', () => {
     // The clamp must not truncate sequences that are actually complete.
     for (const char of ['é', '€', '😀']) {
         const input = Buffer.from('A' + char);
@@ -103,7 +104,7 @@ test('well-formed trailing multi-byte characters still round-trip', (t) => {
     }
 });
 
-test('truncated lead byte in a pattern Buffer is rejected, not read past', (t) => {
+test('truncated lead byte in a pattern Buffer is rejected, not read past', () => {
     // RE2 rejects the malformed pattern, so the over-read this covers is not
     // observable from JS -- the assertion is that it stays a clean SyntaxError
     // rather than a crash. Only a sanitizer build proves the read itself.

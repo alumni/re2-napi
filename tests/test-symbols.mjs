@@ -1,9 +1,10 @@
-import test from 'tape-six';
+import t from 'node:assert/strict';
+import test from 'node:test';
 import { RE2 } from '../re2.js';
 
 // tests
 
-test('test match symbol', (t) => {
+test('test match symbol', () => {
     if (typeof Symbol == 'undefined' || !Symbol.match) return;
 
     const str = 'For more information, see Chapter 3.4.5.1';
@@ -19,7 +20,7 @@ test('test match symbol', (t) => {
     t.equal(result[2], '.1');
 });
 
-test('test search symbol', (t) => {
+test('test search symbol', () => {
     if (typeof Symbol == 'undefined' || !Symbol.search) return;
 
     const str = 'Total is 42 units.';
@@ -41,7 +42,7 @@ test('test search symbol', (t) => {
     t.equal(result, -1);
 });
 
-test('test replace symbol', (t) => {
+test('test replace symbol', () => {
     if (typeof Symbol == 'undefined' || !Symbol.replace) return;
 
     let re = new RE2(/apples/gi);
@@ -60,7 +61,7 @@ test('test replace symbol', (t) => {
     t.equal(result, 'Smith, John');
 });
 
-test('test split symbol', (t) => {
+test('test split symbol', () => {
     if (typeof Symbol == 'undefined' || !Symbol.split) return;
 
     let re = new RE2(/\s+/);

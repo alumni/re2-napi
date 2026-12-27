@@ -37,9 +37,8 @@
         "build": "napi build --platform --release --no-js",
         "build:dev": "napi build --platform --no-js",
         "build:wasm": "scripts/prebuild-wasm.sh",
-        "test": "tape6 --flags FO",
-        "test:seq": "tape6-seq --flags FO",
-        "test:proc": "tape6-proc --flags FO",
+        "test": "node --test \"tests/test-*.{mjs,cjs}\"",
+        "test:seq": "node --test --test-concurrency=1 \"tests/test-*.{mjs,cjs}\"",
         "test:multi-env": "node tests/multi-env/test-multi-env.mjs",
         "test:bun": "bun scripts/test-known.mjs bun",
         "test:wasm": "node scripts/test-known.mjs wasm",
@@ -64,7 +63,6 @@
         "node-gyp": "^13.2.0",
         "prettier": "^3.10.3",
         "re2": "1.27.3",
-        "tape-six": "^1.18.1",
         "typescript": "^7.1.2"
     },
     "engines": {
@@ -79,12 +77,6 @@
         "PCRE alternative"
     ],
     "license": "BSD-3-Clause",
-    "tape6": {
-        "tests": [
-            "/tests/test-*.*js",
-            "/tests/test-*.*ts"
-        ]
-    },
     "publishConfig": {
         "access": "public",
         "registry": "https://registry.npmjs.org/"

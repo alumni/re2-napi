@@ -1,10 +1,11 @@
-import test from 'tape-six';
-import { default as RE2 } from '../re2.js';
+import t from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
+import test from 'node:test';
+import { default as RE2 } from '../re2.js';
 
 // utilities
 
-const compare = (re1, re2, t) => {
+const compare = (re1, re2) => {
     // compares regular expression objects
     t.equal(re1.source, re2.source);
     t.equal(re1.global, re2.global);
@@ -16,13 +17,13 @@ const compare = (re1, re2, t) => {
 
 // tests
 
-test('general ctr', (t) => {
+test('general ctr', () => {
     t.ok(!!RE2);
     t.ok(!!RE2.prototype);
     t.equal(RE2.toString(), 'function RE2() { [native code] }');
 });
 
-test('general inst', (t) => {
+test('general inst', () => {
     let re1 = new RE2('\\d+');
 
     t.ok(!!re1);
@@ -32,7 +33,7 @@ test('general inst', (t) => {
 
     t.ok(!!re2);
     t.ok(re2 instanceof RE2);
-    compare(re1, re2, t);
+    compare(re1, re2);
 
     re1 = new RE2('\\d+', 'm');
 
@@ -43,10 +44,10 @@ test('general inst', (t) => {
 
     t.ok(!!re2);
     t.ok(re2 instanceof RE2);
-    compare(re1, re2, t);
+    compare(re1, re2);
 });
 
-test('general inst errors', (t) => {
+test('general inst errors', () => {
     try {
         const re = new RE2([]);
         t.fail(); // shouldn't be here
@@ -119,7 +120,7 @@ test('general inst errors', (t) => {
     }
 });
 
-test('general in', (t) => {
+test('general in', () => {
     const re = new RE2('\\d+');
 
     t.ok('exec' in re);
@@ -138,7 +139,7 @@ test('general in', (t) => {
     t.ok('lastIndex' in re);
 });
 
-test('general present', (t) => {
+test('general present', () => {
     const re = new RE2('\\d+');
 
     t.equal(typeof re.exec, 'function');
@@ -157,7 +158,7 @@ test('general present', (t) => {
     t.equal(typeof re.lastIndex, 'number');
 });
 
-test('general lastIndex', (t) => {
+test('general lastIndex', () => {
     const re = new RE2('\\d+');
 
     t.equal(re.lastIndex, 0);
@@ -169,54 +170,54 @@ test('general lastIndex', (t) => {
     t.equal(re.lastIndex, 0);
 });
 
-test('general RegExp', (t) => {
+test('general RegExp', () => {
     let re1 = new RegExp('\\d+');
     let re2 = new RE2('\\d+');
 
-    compare(re1, re2, t);
+    compare(re1, re2);
 
     re2 = new RE2(re1);
 
-    compare(re1, re2, t);
+    compare(re1, re2);
 
     re1 = new RegExp('a', 'ig');
     re2 = new RE2('a', 'ig');
 
-    compare(re1, re2, t);
+    compare(re1, re2);
 
     re2 = new RE2(re1);
 
-    compare(re1, re2, t);
+    compare(re1, re2);
 
     re1 = /\s/gm;
     re2 = new RE2('\\s', 'mg');
 
-    compare(re1, re2, t);
+    compare(re1, re2);
 
     re2 = new RE2(re1);
 
-    compare(re1, re2, t);
+    compare(re1, re2);
 
     re2 = new RE2(/\s/gm);
 
-    compare(/\s/gm, re2, t);
+    compare(/\s/gm, re2);
 
     re1 = new RE2('b', 'gm');
     re2 = new RE2(re1);
 
-    compare(re1, re2, t);
+    compare(re1, re2);
 
     re1 = new RE2('b', 'sgm');
     re2 = new RE2(re1);
 
-    compare(re1, re2, t);
+    compare(re1, re2);
 
     re2 = new RE2(/\s/gms);
 
-    compare(/\s/gms, re2, t);
+    compare(/\s/gms, re2);
 });
 
-test('general utf8', (t) => {
+test('general utf8', () => {
     const s = 'Привет!';
 
     t.equal(s.length, 7);
@@ -273,7 +274,7 @@ test('general utf8', (t) => {
     );
 });
 
-test('general flags', (t) => {
+test('general flags', () => {
     let re = new RE2('a', 'u');
     t.equal(re.flags, 'u');
 
@@ -311,7 +312,7 @@ test('general flags', (t) => {
     t.equal(re.flags, 'gimsuy');
 });
 
-test('general flags 2nd', (t) => {
+test('general flags 2nd', () => {
     let re = new RE2(/a/, 'u');
     t.equal(re.flags, 'u');
 
@@ -349,7 +350,7 @@ test('general flags 2nd', (t) => {
     t.equal(re.flags, 'gimsuy');
 });
 
-test('test general number as the pattern', (t) => {
+test('test general number as the pattern', () => {
     for (const number of [12, 0, -1.5, 1e21, NaN, Infinity]) {
         const re = new RE2(number, 'g');
         t.equal(re.source, new RegExp(number).source);

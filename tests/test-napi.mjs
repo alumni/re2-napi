@@ -1,10 +1,11 @@
 // What this addon does in its own way, because Node-API differs from V8.
 
+import t from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
-import test from 'tape-six';
 import { RE2 } from '../re2.js';
 
 const re2Path = fileURLToPath(new URL('../re2.js', import.meta.url));
@@ -31,7 +32,7 @@ const isIllegal = (fn) => {
     return false;
 };
 
-test('test methods reject other receivers', (t) => {
+test('test methods reject other receivers', () => {
     const re = new RE2('a', 'u');
     const set = new RE2.Set(['a'], 'u');
     const receivers = [
@@ -67,7 +68,7 @@ test('test methods reject other receivers', (t) => {
     }
 });
 
-test('test properties of other receivers are undefined', (t) => {
+test('test properties of other receivers are undefined', () => {
     const set = new RE2.Set(['a'], 'u');
     const getter = (object, name) =>
         Object.getOwnPropertyDescriptor(object, name).get;
@@ -84,7 +85,7 @@ test('test properties of other receivers are undefined', (t) => {
     t.ok(isIllegal(() => setLastIndex.call(set, 1)));
 });
 
-test('test properties are inherited', (t) => {
+test('test properties are inherited', () => {
     const derived = Object.create(new RE2('a', 'gu'));
     t.equal(derived.source, 'a');
     t.equal(derived.flags, 'gu');
@@ -95,7 +96,7 @@ test('test properties are inherited', (t) => {
     t.ok(re.test('abc'));
 });
 
-test('test calls that alternate between objects', (t) => {
+test('test calls that alternate between objects', () => {
     const list = Array.from({ length: 50 }, (_, i) => new RE2(`^${i}$`, 'gu'));
     for (let round = 0; round < 3; ++round) {
         for (const [i, re] of list.entries()) {
@@ -106,14 +107,14 @@ test('test calls that alternate between objects', (t) => {
     }
 });
 
-test('test a RegExp from another realm', (t) => {
+test('test a RegExp from another realm', () => {
     const re = new RE2(runInNewContext('/a.c/gis'));
     t.equal(re.source, 'a.c');
     t.equal(re.flags, 'gisu');
     t.ok(new RE2.Set([runInNewContext('/a/iu')]).test('A'));
 });
 
-test('test more groups than fit in one call', (t) => {
+test('test more groups than fit in one call', () => {
     for (const count of [7, 8, 9, 85, 86, 255, 256, 257, 600]) {
         const text = 'a'.repeat(count);
         const native = new RegExp('(a)'.repeat(count) + '(b)?', 'du').exec(
@@ -133,13 +134,13 @@ test('test more groups than fit in one call', (t) => {
     t.equal(groups.last, 'b');
 });
 
-test('test more items than fit in one call', (t) => {
+test('test more items than fit in one call', () => {
     const text = 'a,'.repeat(5000);
     t.deepEqual(text.split(new RE2(',', 'u')), text.split(','));
     t.deepEqual(text.match(new RE2('a', 'gu')), text.match(/a/gu));
 });
 
-test('test patched built-ins do not break the helpers', (t) => {
+test('test patched built-ins do not break the helpers', () => {
     const script = `
     const RE2 = require(${JSON.stringify(re2Path)});
     const {stdout} = process; // Node.js needs the original built-ins to make it
@@ -165,7 +166,7 @@ test('test patched built-ins do not break the helpers', (t) => {
     t.equal(child.stdout, '1,b,2,2,2,1,2');
 });
 
-test('test GC releases the strings of the cache', (t) => {
+test('test GC releases the strings of the cache', () => {
     const script = `
     const RE2 = require(${JSON.stringify(re2Path)});
     const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -198,13 +199,13 @@ test('test GC releases the strings of the cache', (t) => {
     t.equal(child.stdout, 'true,5000');
 });
 
-test('test a module that loads twice', (t) => {
+test('test a module that loads twice', () => {
     const require = createRequire(import.meta.url);
     const addon = require('../lib/load.js');
     t.equal(addon.create(require('../lib/helpers.js')), RE2);
 });
 
-test('test offsets() when re2.js loads twice', (t) => {
+test('test offsets() when re2.js loads twice', () => {
     const script = `
     const path = ${JSON.stringify(re2Path)};
     const RE2 = require(path);
@@ -219,7 +220,7 @@ test('test offsets() when re2.js loads twice', (t) => {
     t.equal(child.stdout, '1,2,1,2');
 });
 
-test('test offsets() reads the options before the input', (t) => {
+test('test offsets() reads the options before the input', () => {
     const re = new RE2('b', 'g');
     const bytes = new Uint8Array(new ArrayBuffer(4096)).fill(98);
     const options = {
@@ -233,7 +234,7 @@ test('test offsets() reads the options before the input', (t) => {
     t.deepEqual([...re.offsets('b', { limit: Infinity })], [0, 1]);
 });
 
-test('test offsets() with a limit on a long text', (t) => {
+test('test offsets() with a limit on a long text', () => {
     const text = 'é😀b'.repeat(5000);
     const re = new RE2('b|(?:)', 'g');
     const all = [...re.offsets(text)];
@@ -247,7 +248,7 @@ test('test offsets() with a limit on a long text', (t) => {
     );
 });
 
-test('test lastIndex larger than 2 GiB', (t) => {
+test('test lastIndex larger than 2 GiB', () => {
     const re = new RE2('a', 'g');
     for (const index of [2 ** 31 - 1, 2 ** 31, 3 * 2 ** 30]) {
         re.lastIndex = index;
@@ -257,7 +258,7 @@ test('test lastIndex larger than 2 GiB', (t) => {
     }
     re.lastIndex = Infinity;
     t.ok(re.lastIndex > 2 ** 31);
-    t.notOk(re.test('a'));
+    t.ok(!re.test('a'));
     for (const index of [-1, NaN, -Infinity]) {
         re.lastIndex = 1;
         re.lastIndex = index;
@@ -265,7 +266,7 @@ test('test lastIndex larger than 2 GiB', (t) => {
     }
 });
 
-test('test lastIndex inside a surrogate pair', (t) => {
+test('test lastIndex inside a surrogate pair', () => {
     const text = '\u{1F600}bcb';
     const re = new RE2('b|c', 'gu');
     re.lastIndex = 1;
@@ -282,7 +283,7 @@ test('test lastIndex inside a surrogate pair', (t) => {
     t.equal(sticky.lastIndex, 3);
 });
 
-test('test a group between "$<" and ">" without named groups', (t) => {
+test('test a group between "$<" and ">" without named groups', () => {
     for (const template of ['$<$1>', '$<[$1]$<x>', '$<$1']) {
         t.equal(
             'xay'.replace(new RE2('(a)', 'u'), template),
@@ -291,7 +292,7 @@ test('test a group between "$<" and ">" without named groups', (t) => {
     }
 });
 
-test('strings keep a byte order mark', (t) => {
+test('strings keep a byte order mark', () => {
     for (const length of [1, 12, 13, 14, 40, 5000]) {
         const text = '\ufeff' + 'x'.repeat(length);
         t.equal(new RE2('.+').exec(text)[0], text);
@@ -300,7 +301,7 @@ test('strings keep a byte order mark', (t) => {
     }
 });
 
-test('malformed UTF-8 in a template becomes replacement characters', (t) => {
+test('malformed UTF-8 in a template becomes replacement characters', () => {
     const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
     for (const bytes of [
         [0xc3],

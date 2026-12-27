@@ -1,10 +1,11 @@
-import test from 'tape-six';
-import { RE2 } from '../re2.js';
+import t from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
+import test from 'node:test';
+import { RE2 } from '../re2.js';
 
 const enc = new TextEncoder();
 
-test('binary input: exec accepts every binary type', (t) => {
+test('binary input: exec accepts every binary type', () => {
     const u8 = enc.encode('abcd');
     const inputs = [
         ['Buffer', Buffer.from('abcd')],
@@ -26,20 +27,20 @@ test('binary input: exec accepts every binary type', (t) => {
     }
 });
 
-test('binary input: SharedArrayBuffer is matched as bytes', (t) => {
+test('binary input: SharedArrayBuffer is matched as bytes', () => {
     const sab = new SharedArrayBuffer(4);
     new Uint8Array(sab).set(enc.encode('abcd'));
     t.ok(new RE2('abcd').test(sab));
     t.ok(new RE2('b').test(new Uint8Array(sab)));
-    t.notOk(new RE2('object Shared').test(sab));
+    t.ok(!new RE2('object Shared').test(sab));
 });
 
-test('binary input: ArrayBuffer is no longer stringified', (t) => {
-    t.notOk(new RE2('object').test(new ArrayBuffer(4)));
-    t.notOk(new RE2('object').test(new SharedArrayBuffer(4)));
+test('binary input: ArrayBuffer is no longer stringified', () => {
+    t.ok(!new RE2('object').test(new ArrayBuffer(4)));
+    t.ok(!new RE2('object').test(new SharedArrayBuffer(4)));
 });
 
-test('binary input: views with a byte offset', (t) => {
+test('binary input: views with a byte offset', () => {
     const u8 = enc.encode('xxabc');
     const sub = u8.subarray(2);
     let m = new RE2('b').exec(sub);
@@ -48,19 +49,19 @@ test('binary input: views with a byte offset', (t) => {
     t.equal(m.index, 1, 'DataView index is relative to the view');
 });
 
-test('binary input: non-ASCII byte offsets', (t) => {
+test('binary input: non-ASCII byte offsets', () => {
     const u8 = enc.encode('тест');
     const m = new RE2('ес').exec(u8);
     t.equal(m.index, 2, 'index counts UTF-8 bytes');
     t.equal(m[0].length, 4, 'match length in bytes');
 });
 
-test('binary input: any TypedArray is raw bytes', (t) => {
+test('binary input: any TypedArray is raw bytes', () => {
     t.ok(new RE2('\\x00{8}').test(new Float64Array(1)));
-    t.notOk(new RE2('0').test(new Float64Array(1)));
+    t.ok(!new RE2('0').test(new Float64Array(1)));
 });
 
-test('binary input: match, search, split, matchAll counterparts', (t) => {
+test('binary input: match, search, split, matchAll counterparts', () => {
     const u8 = enc.encode('a,b,c');
     t.equal(new RE2('c[^,]*').search(u8.buffer.slice(0)), 4);
     const parts = new RE2(',').split(new DataView(u8.buffer.slice(0)));
@@ -76,7 +77,7 @@ test('binary input: match, search, split, matchAll counterparts', (t) => {
     );
 });
 
-test('binary input: replace', (t) => {
+test('binary input: replace', () => {
     const u8 = enc.encode('abc');
     let r = new RE2('b').replace(u8, 'X');
     t.ok(Buffer.isBuffer(r), 'binary subject produces a Buffer');
@@ -89,7 +90,7 @@ test('binary input: replace', (t) => {
     t.equal(r.toString(), 'aVc', 'replacer function returning a view');
 });
 
-test('binary input: patterns and flags', (t) => {
+test('binary input: patterns and flags', () => {
     t.ok(new RE2(enc.encode('b(c)')).test('abc'), 'Uint8Array pattern');
     t.ok(
         new RE2(enc.encode('bc').buffer.slice(0)).test('abc'),
@@ -111,20 +112,20 @@ test('binary input: patterns and flags', (t) => {
     );
 });
 
-test('binary input: detached ArrayBuffer reads as empty', (t) => {
+test('binary input: detached ArrayBuffer reads as empty', () => {
     const ab = enc.encode('abc').buffer.slice(0);
     structuredClone(ab, { transfer: [ab] });
-    t.notOk(new RE2('a').test(ab));
+    t.ok(!new RE2('a').test(ab));
     t.ok(new RE2('').test(ab));
 });
 
-test('binary input: RE2.Set', (t) => {
+test('binary input: RE2.Set', () => {
     const set = new RE2.Set([enc.encode('b'), 'x']);
     t.deepEqual(set.match(enc.encode('abc').buffer.slice(0)), [0]);
     t.ok(set.test(new DataView(enc.encode('xyz').buffer.slice(0))));
 });
 
-test('binary input: truncated lead at a view boundary stays inside the view', (t) => {
+test('binary input: truncated lead at a view boundary stays inside the view', () => {
     // underlying bytes: 'a' + full 2-byte 'б' (0xd0 0xb1); the view cuts the char in half,
     // so the byte past the view exists in the backing store and must not leak (GHSA-j4r3)
     const u8 = enc.encode('aб');
@@ -135,7 +136,7 @@ test('binary input: truncated lead at a view boundary stays inside the view', (t
     t.deepEqual(Array.from(parts[1]), [0xd0]);
 });
 
-test('binary input: getUtf16Length', (t) => {
+test('binary input: getUtf16Length', () => {
     const u8 = enc.encode('тест');
     t.equal(RE2.getUtf16Length(u8), 4);
     t.equal(RE2.getUtf16Length(new DataView(u8.buffer.slice(0))), 4);
@@ -143,7 +144,7 @@ test('binary input: getUtf16Length', (t) => {
     t.equal(RE2.getUtf16Length('not binary'), -1);
 });
 
-test('binary input: small views of a large buffer', (t) => {
+test('binary input: small views of a large buffer', () => {
     const memory = new Uint8Array(1 << 20).fill(0x2e);
     memory.set(enc.encode('abc'), 5000);
     memory.set(enc.encode('XY'), 9000);
@@ -156,7 +157,7 @@ test('binary input: small views of a large buffer', (t) => {
 
     // every call sees the present content
     memory[5001] = 0x7a;
-    t.notOk(new RE2('b').test(text));
+    t.ok(!new RE2('b').test(text));
     t.equal(new RE2('z').replace(text, template).toString(), 'aXYc');
 
     // a long text, and a short one after it
@@ -165,7 +166,7 @@ test('binary input: small views of a large buffer', (t) => {
     t.equal(new RE2('z').search(text), 1);
 });
 
-test('binary input: views with wide elements and an offset', (t) => {
+test('binary input: views with wide elements and an offset', () => {
     const { buffer } = enc.encode('--------abcdefgh');
     const views = [Uint16Array, Int32Array, Float64Array, BigInt64Array];
     for (const View of views) {
@@ -184,12 +185,12 @@ test('binary input: views with wide elements and an offset', (t) => {
     );
 });
 
-test('binary input: detached memory is empty', (t) => {
+test('binary input: detached memory is empty', () => {
     for (const View of [Uint8Array, Uint16Array, DataView]) {
         const { buffer } = enc.encode('abcd');
         const view = new View(buffer);
         structuredClone(buffer, { transfer: [buffer] });
         t.ok(new RE2('^$').test(view), View.name);
-        t.notOk(new RE2('a').test(view), View.name);
+        t.ok(!new RE2('a').test(view), View.name);
     }
 });

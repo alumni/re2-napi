@@ -1,9 +1,10 @@
-import test from 'tape-six';
+import t from 'node:assert/strict';
+import test from 'node:test';
 import { RE2 } from '../re2.js';
 
 // tests
 
-test('test toString', (t) => {
+test('test toString', () => {
     t.equal(RE2('').toString(), '/(?:)/u');
     t.equal(RE2('a').toString(), '/a/u');
     t.equal(RE2('b', 'i').toString(), '/b/iu');

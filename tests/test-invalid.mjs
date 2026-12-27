@@ -1,9 +1,10 @@
-import test from 'tape-six';
+import t from 'node:assert/strict';
+import test from 'node:test';
 import { RE2 } from '../re2.js';
 
 // tests
 
-test('invalid', (t) => {
+test('invalid', () => {
     let threw;
 
     // Backreferences

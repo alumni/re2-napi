@@ -1,9 +1,10 @@
-import test from 'tape-six';
+import t from 'node:assert/strict';
+import test from 'node:test';
 import { RE2 } from '../re2.js';
 
 // tests
 
-test('test source identity', (t) => {
+test('test source identity', () => {
     let re = new RE2('a\\cM\\u34\\u1234\\u10abcdz');
     t.equal(re.source, 'a\\cM\\u34\\u1234\\u10abcdz');
 
@@ -23,7 +24,7 @@ test('test source identity', (t) => {
     t.equal(re.source, '(?<foo>bar)');
 });
 
-test('test source translation', (t) => {
+test('test source translation', () => {
     let re = new RE2('a\\cM\\u34\\u1234\\u10abcdz');
     t.equal(re.internalSource, 'a\\x0D\\x{34}\\x{1234}\\x{10ab}cdz');
 
@@ -49,7 +50,7 @@ test('test source translation', (t) => {
     t.equal(re.internalSource, '\\x0D\\x0D\\x1A\\x1A');
 });
 
-test('test source: escaped surrogate pairs', (t) => {
+test('test source: escaped surrogate pairs', () => {
     const compare = (source, internalSource) =>
         t.equal(new RE2(source, 'u').internalSource, internalSource);
 
@@ -70,7 +71,7 @@ test('test source: escaped surrogate pairs', (t) => {
     t.ok(new RE2.Set(['\\ud83d\\ude00'], 'u').test('x😀'));
 });
 
-test('test source backslashes', (t) => {
+test('test source backslashes', () => {
     const compare = (source, expected) => {
         const s = new RE2(source).source;
         t.equal(s, expected);
@@ -89,16 +90,16 @@ test('test source backslashes', (t) => {
     compare('\\/a\\\\/b', '\\/a\\\\\\/b');
 });
 
-test('test source: backspace in a class', (t) => {
+test('test source: backspace in a class', () => {
     t.equal(new RE2('[\\b]').internalSource, '[\\x08]');
     t.equal(new RE2(/[\b]/).source, '[\\b]');
     t.ok(new RE2('^[\\b]$').test('\b'));
-    t.notOk(new RE2('[\\b]').test('b \\'));
+    t.ok(!new RE2('[\\b]').test('b \\'));
     t.equal('a b'.replace(new RE2('\\bb[^\\b]?'), '-'), 'a -');
     t.ok(new RE2.Set(['[\\b]']).test('\b'));
 });
 
-test('test source: a bracket at the start of a class', (t) => {
+test('test source: a bracket at the start of a class', () => {
     // RE2 takes it as a character, and RegExp as the end of the class
     t.deepEqual(']a-'.match(new RE2('[]a]', 'g')), [']', 'a']);
     t.deepEqual(']a-'.match(new RE2('[^]a]', 'g')), ['-']);

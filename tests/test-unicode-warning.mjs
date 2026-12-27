@@ -1,5 +1,6 @@
-import test from 'tape-six';
+import t from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 // utilities
@@ -62,13 +63,13 @@ const countWarnings = (create) => {
 
 // tests
 
-test('test warnOnce warns once per reset across threads: RE2', (t) => {
+test('test warnOnce warns once per reset across threads: RE2', () => {
     const { status, warnings } = countWarnings("new RE2('.')");
     t.equal(status, 0);
     t.equal(warnings, ROUNDS);
 });
 
-test('test warnOnce warns once per reset across threads: RE2.Set', (t) => {
+test('test warnOnce warns once per reset across threads: RE2.Set', () => {
     const { status, warnings } = countWarnings("new RE2.Set(['.'])");
     t.equal(status, 0);
     t.equal(warnings, ROUNDS);

@@ -46,6 +46,18 @@ const UNSTABLE = {
     wasm: ['test dropped objects that scanned a long text are collected'],
 };
 
+// How to run a file, and what the output has for a failed test and for a run that got to the end.
+const NODE = {
+    args: ['--test-reporter=tap'],
+    failure: /^not ok \d+ - (.+)$/gm,
+    end: /^# tests [1-9]/m,
+};
+const BUN = {
+    args: ['test'],
+    failure: /^\(fail\) (.+?)(?: \[[\d.]+ ?m?s\])?$/gm,
+    end: /^Ran [1-9]\d* tests? /m,
+};
+
 const runtime = process.argv[2];
 const known = KNOWN[runtime];
 const unstable = UNSTABLE[runtime] ?? [];
@@ -53,6 +65,7 @@ if (!known) {
     console.error(`Use one of: ${Object.keys(KNOWN).join(', ')}`);
     process.exit(1);
 }
+const runner = runtime === 'bun' ? BUN : NODE;
 const root = fileURLToPath(new URL('..', import.meta.url));
 const directory = path.join(process.argv[3] ?? root, 'tests');
 const env = { ...process.env };
@@ -67,23 +80,26 @@ let isBroken = false;
 for (const name of files) {
     const { status, stdout, stderr } = spawnSync(
         process.execPath,
-        [path.join(directory, name)],
+        [...runner.args, path.join(directory, name)],
         { encoding: 'utf8', maxBuffer: 1 << 28, env },
     );
     const expected = known[name] ?? [];
-    const failures = [...stdout.matchAll(/^✗ (.+?) {2}\d+ {2}\d+ /gm)].map(
-        ([, test]) => test,
-    );
+    const output = stdout + stderr;
+    const failures = [
+        ...new Set(
+            Array.from(output.matchAll(runner.failure), ([, test]) => test),
+        ),
+    ];
     failed += failures.length;
     if (
         failures.some(
             (test) => !expected.includes(test) && !unstable.includes(test),
         ) ||
         (status !== 0 && !failures.length) ||
-        !/tests: [1-9]/.test(stdout)
+        !runner.end.test(output)
     ) {
         isBroken = true;
-        console.error(`${name} failed:\n${stdout}${stderr}`);
+        console.error(`${name} failed:\n${output}`);
     }
     for (const test of expected) {
         if (failures.includes(test)) continue;

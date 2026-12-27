@@ -1,6 +1,7 @@
-import test from 'tape-six';
-import { RE2 } from '../re2.js';
+import t from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
+import test from 'node:test';
+import { RE2 } from '../re2.js';
 
 // utilities
 
@@ -9,7 +10,7 @@ const indices = (text, flags = 'g') =>
 
 // tests
 
-test('test \\B with no position between characters', (t) => {
+test('test \\B with no position between characters', () => {
     const text = 'b中c';
 
     t.equal(new RE2('\\B').test(text), false);
@@ -30,7 +31,7 @@ test('test \\B with no position between characters', (t) => {
     t.equal(global.lastIndex, 0);
 });
 
-test('test \\B between two multi-byte characters', (t) => {
+test('test \\B between two multi-byte characters', () => {
     const text = 'a中中b';
 
     t.equal(new RE2('\\B').test(text), true);
@@ -52,7 +53,7 @@ test('test \\B between two multi-byte characters', (t) => {
 });
 
 // V8 evaluates \B on code units here and reports 2: the specification steps by code point
-test('test \\B between two characters outside the BMP', (t) => {
+test('test \\B between two characters outside the BMP', () => {
     const text = 'a😀😀b';
 
     t.equal(new RE2('\\B').search(text), 3);
@@ -62,13 +63,13 @@ test('test \\B between two characters outside the BMP', (t) => {
     t.deepEqual(new RE2('\\B').split(text), ['a😀', '😀b']);
 });
 
-test('test \\B at the ends of a multi-byte subject', (t) => {
+test('test \\B at the ends of a multi-byte subject', () => {
     t.equal(new RE2('\\B').search('é'), 0);
     t.deepEqual(indices('é'), [0, 1]);
     t.equal(new RE2('\\B', 'g').replace('é', '-'), '-é-');
 });
 
-test('test \\B in a binary subject', (t) => {
+test('test \\B in a binary subject', () => {
     const none = Buffer.from('b中c'),
         one = Buffer.from('a中中b');
 
@@ -85,7 +86,7 @@ test('test \\B in a binary subject', (t) => {
     t.equal(new RE2('\\B', 'g').replace(one, '-').toString(), 'a中-中b');
 });
 
-test('test \\B combined with other terms', (t) => {
+test('test \\B combined with other terms', () => {
     const match = new RE2('\\B.').exec('a中中b');
     t.equal(match.index, 2);
     t.equal(match[0], '中');
@@ -97,12 +98,12 @@ test('test \\B combined with other terms', (t) => {
     t.equal(new RE2('a\\B').test('a中'), false);
 });
 
-test('test \\B with a literal backslash in the pattern', (t) => {
+test('test \\B with a literal backslash in the pattern', () => {
     t.equal(new RE2('\\\\B').test('a\\Bc'), true);
     t.equal(new RE2('\\\\B').search('中\\B'), 1);
 });
 
-test('test sticky \\B keeps its position', (t) => {
+test('test sticky \\B keeps its position', () => {
     const re = new RE2('\\B', 'y');
 
     re.lastIndex = 2;
@@ -117,7 +118,7 @@ test('test sticky \\B keeps its position', (t) => {
     t.equal(re.exec('a中中b').index, 2);
 });
 
-test('test \\b never lands inside a character', (t) => {
+test('test \\b never lands inside a character', () => {
     t.deepEqual(
         [...'a中 b'.matchAll(new RE2('\\b', 'g'))].map((match) => match.index),
         [...'a中 b'.matchAll(/\b/gu)].map((match) => match.index),

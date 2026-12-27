@@ -1,8 +1,9 @@
-import test from 'tape-six';
+import t from 'node:assert/strict';
+import test from 'node:test';
 import { inspect } from 'node:util';
 import { RE2 } from '../re2.js';
 
-test('test inspect', (t) => {
+test('test inspect', () => {
     t.equal(inspect(new RE2('a/b+', 'g')), '/a\\/b+/gu');
     t.equal(inspect({ list: [new RE2('a')] }), '{ list: [ /a/u ] }');
     t.equal(

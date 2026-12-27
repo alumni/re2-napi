@@ -35,16 +35,11 @@ const run = (command) =>
     });
 
 try {
-    const { devDependencies } = JSON.parse(
-        fs.readFileSync(path.join(root, 'package.json'), 'utf8'),
-    );
     fs.writeFileSync(
         path.join(project, 'package.json'),
         JSON.stringify({
             private: true,
             dependencies: { re2: 'npm:re2-napi' },
-            devDependencies: { 'tape-six': devDependencies['tape-six'] },
-            tape6: { tests: ['/tests/test-*.mjs'] },
         }),
     );
     // the tests import ../re2.js, so they get one that loads the installed package
@@ -83,7 +78,7 @@ try {
         const runner = path.join(root, 'scripts', 'test-known.mjs');
         await run(`node "${runner}" wasm "${project}"`);
     } else {
-        await run('npx tape6 --flags FO');
+        await run('node --test "tests/test-*.mjs"');
     }
 } finally {
     registry.close();

@@ -1,5 +1,6 @@
-import test from 'tape-six';
+import t from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
+import test from 'node:test';
 import { RE2 } from '../re2.js';
 
 const toBytes = (str) => new TextEncoder().encode(str);
@@ -13,7 +14,7 @@ const fromMatches = (pattern, flags, input, groups) => {
     return result;
 };
 
-test('test offsets layout', (t) => {
+test('test offsets layout', () => {
     const re = new RE2('b(\\d)', 'g');
 
     t.ok(re.offsets('a b1 b2') instanceof Int32Array);
@@ -25,7 +26,7 @@ test('test offsets layout', (t) => {
     t.equal(re.offsets('none').length, 0);
 });
 
-test('test offsets keeps the step it was asked for', (t) => {
+test('test offsets keeps the step it was asked for', () => {
     const re = new RE2('(a)|(b)', 'g');
 
     t.deepEqual(
@@ -39,7 +40,7 @@ test('test offsets keeps the step it was asked for', (t) => {
     );
 });
 
-test('test offsets agrees with matchAll', (t) => {
+test('test offsets agrees with matchAll', () => {
     const patterns = [
         'b*',
         '(é)|(b)',
@@ -78,7 +79,7 @@ test('test offsets agrees with matchAll', (t) => {
     }
 });
 
-test('test offsets on binary inputs', (t) => {
+test('test offsets on binary inputs', () => {
     const bytes = toBytes('__тест матч__');
     const shared = new SharedArrayBuffer(bytes.length);
     new Uint8Array(shared).set(bytes);
@@ -90,7 +91,7 @@ test('test offsets on binary inputs', (t) => {
     t.deepEqual([...re.offsets('__тест матч__')], [7, 11]);
 });
 
-test('test offsets on cut and invalid bytes', (t) => {
+test('test offsets on cut and invalid bytes', () => {
     for (const bytes of [
         toBytes('a😀').slice(0, 3),
         Uint8Array.of(0x80, 0xff, 0x62),
@@ -102,7 +103,7 @@ test('test offsets on cut and invalid bytes', (t) => {
     }
 });
 
-test('test offsets limit', (t) => {
+test('test offsets limit', () => {
     const loops = {
         'until empty': (re, input, limit) => {
             const parts = [];
@@ -142,7 +143,7 @@ test('test offsets limit', (t) => {
     t.deepEqual([...re.offsets('bab')], [...re.offsets('bab')]);
 });
 
-test('test offsets lastIndex', (t) => {
+test('test offsets lastIndex', () => {
     const re = new RE2('b', 'g');
     re.lastIndex = 1;
     t.deepEqual([...re.offsets('bab')], [2, 3]);
@@ -164,7 +165,7 @@ test('test offsets lastIndex', (t) => {
     t.equal(sticky.lastIndex, 0);
 });
 
-test('test offsets arguments', (t) => {
+test('test offsets arguments', () => {
     const re = new RE2('\\d', 'g');
 
     t.deepEqual([...re.offsets(12)], [0, 1, 1, 2]);
@@ -177,7 +178,7 @@ test('test offsets arguments', (t) => {
     t.throws(() => re.offsets.call({}, '1'), TypeError);
 });
 
-test('test groupNames', (t) => {
+test('test groupNames', () => {
     t.deepEqual(new RE2('a').groupNames, ['']);
     t.deepEqual(new RE2('(?<year>\\d+)-(\\d+)-(?<день>\\d+)').groupNames, [
         '',

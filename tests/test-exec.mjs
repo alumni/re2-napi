@@ -1,13 +1,14 @@
-import test from 'tape-six';
-import { RE2 } from '../re2.js';
+import t from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
+import test from 'node:test';
+import { RE2 } from '../re2.js';
 
 // tests
 
 // These tests are copied from MDN:
 // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/exec
 
-test('exec basic', (t) => {
+test('exec basic', () => {
     const re = new RE2('quick\\s(brown).+?(jumps)', 'ig');
 
     t.equal(re.source, 'quick\\s(brown).+?(jumps)');
@@ -27,7 +28,7 @@ test('exec basic', (t) => {
     t.equal(re.lastIndex, 25);
 });
 
-test('exec succ', (t) => {
+test('exec succ', () => {
     const str = 'abbcdefabh';
 
     const re = new RE2('ab*', 'g');
@@ -47,17 +48,17 @@ test('exec succ', (t) => {
 
     result = re.exec(str);
 
-    t.notOk(result);
+    t.ok(!result);
 });
 
-test('exec simple', (t) => {
+test('exec simple', () => {
     const re = new RE2('(hello \\S+)');
     const result = re.exec('This is a hello world!');
 
     t.equal(result[1], 'hello world!');
 });
 
-test('exec fail', (t) => {
+test('exec fail', () => {
     const re = new RE2('(a+)?(b+)?');
     let result = re.exec('aaabb');
 
@@ -71,7 +72,7 @@ test('exec fail', (t) => {
     t.equal(result.length, 3);
 });
 
-test('exec anchored to beginning', (t) => {
+test('exec anchored to beginning', () => {
     const re = RE2('^hello', 'g');
 
     const result = re.exec('hellohello');
@@ -83,7 +84,7 @@ test('exec anchored to beginning', (t) => {
     t.equal(re.exec('hellohello'), null);
 });
 
-test('exec invalid', (t) => {
+test('exec invalid', () => {
     const re = RE2('');
 
     try {
@@ -98,7 +99,7 @@ test('exec invalid', (t) => {
     }
 });
 
-test('exec anchor 1', (t) => {
+test('exec anchor 1', () => {
     const re = new RE2('b|^a', 'g');
 
     let result = re.exec('aabc');
@@ -112,10 +113,10 @@ test('exec anchor 1', (t) => {
     t.equal(re.lastIndex, 3);
 
     result = re.exec('aabc');
-    t.notOk(result);
+    t.ok(!result);
 });
 
-test('exec anchor 2', (t) => {
+test('exec anchor 2', () => {
     const re = new RE2('(?:^a)', 'g');
 
     let result = re.exec('aabc');
@@ -124,12 +125,12 @@ test('exec anchor 2', (t) => {
     t.equal(re.lastIndex, 1);
 
     result = re.exec('aabc');
-    t.notOk(result);
+    t.ok(!result);
 });
 
 // Unicode tests
 
-test('exec unicode', (t) => {
+test('exec unicode', () => {
     const re = new RE2('охотник\\s(желает).+?(где)', 'ig');
 
     t.equal(re.source, 'охотник\\s(желает).+?(где)');
@@ -155,7 +156,7 @@ test('exec unicode', (t) => {
     t.equal(result.input.substr(re.lastIndex), ' Сидит Фазан');
 });
 
-test('exec unicode subsequent', (t) => {
+test('exec unicode subsequent', () => {
     const str = 'аббвгдеабё';
 
     const re = new RE2('аб*', 'g');
@@ -175,16 +176,16 @@ test('exec unicode subsequent', (t) => {
 
     result = re.exec(str);
 
-    t.notOk(result);
+    t.ok(!result);
 });
 
-test('exec unicode supplementary', (t) => {
+test('exec unicode supplementary', () => {
     const re = new RE2('\\u{1F603}', 'g');
 
     t.equal(re.source, '\\u{1F603}');
-    t.notOk(re.ignoreCase);
+    t.ok(!re.ignoreCase);
     t.ok(re.global);
-    t.notOk(re.multiline);
+    t.ok(!re.multiline);
 
     const result = re.exec('\u{1F603}'); // 1F603 is the SMILING FACE WITH OPEN MOUTH emoji
 
@@ -196,9 +197,9 @@ test('exec unicode supplementary', (t) => {
     const re2 = new RE2('.', 'g');
 
     t.equal(re2.source, '.');
-    t.notOk(re2.ignoreCase);
+    t.ok(!re2.ignoreCase);
     t.ok(re2.global);
-    t.notOk(re2.multiline);
+    t.ok(!re2.multiline);
 
     const result2 = re2.exec('\u{1F603}');
 
@@ -210,9 +211,9 @@ test('exec unicode supplementary', (t) => {
     const re3 = new RE2('[\u{1F603}-\u{1F605}]', 'g');
 
     t.equal(re3.source, '[\u{1F603}-\u{1F605}]');
-    t.notOk(re3.ignoreCase);
+    t.ok(!re3.ignoreCase);
     t.ok(re3.global);
-    t.notOk(re3.multiline);
+    t.ok(!re3.multiline);
 
     const result3 = re3.exec('\u{1F604}');
 
@@ -224,7 +225,7 @@ test('exec unicode supplementary', (t) => {
 
 // Buffer tests
 
-test('exec buffer', (t) => {
+test('exec buffer', () => {
     const re = new RE2('охотник\\s(желает).+?(где)', 'ig');
     const buf = Buffer.from('Каждый Охотник Желает Знать Где Сидит Фазан');
 
@@ -257,7 +258,7 @@ test('exec buffer', (t) => {
 
 // Sticky tests
 
-test('exec sticky', (t) => {
+test('exec sticky', () => {
     const re = new RE2('\\s+', 'y');
 
     t.equal(re.exec('Hello world, how are you?'), null);
@@ -283,7 +284,7 @@ test('exec sticky', (t) => {
     t.equal(re2.lastIndex, 6);
 });
 
-test('exec supplemental', (t) => {
+test('exec supplemental', () => {
     const re = new RE2('\\w+', 'g');
     const testString = '🤡🤡🤡 Hello clown world!';
 
@@ -299,7 +300,7 @@ test('exec supplemental', (t) => {
 
 // Multiline test
 
-test('exec multiline', (t) => {
+test('exec multiline', () => {
     const re = new RE2('^xy', 'm'),
         pattern = ` xy1
 xy2 (at start of line)
@@ -319,10 +320,10 @@ xy3`;
 
 // dotAll tests
 
-test('exec dotAll', (t) => {
+test('exec dotAll', () => {
     t.ok(new RE2('a.c').test('abc'));
     t.ok(new RE2(/a.c/).test('a c'));
-    t.notOk(new RE2(/a.c/).test('a\nc'));
+    t.ok(!new RE2(/a.c/).test('a\nc'));
 
     t.ok(new RE2('a.c', 's').test('abc'));
     t.ok(new RE2(/a.c/s).test('a c'));
@@ -331,9 +332,9 @@ test('exec dotAll', (t) => {
 
 // hasIndices tests
 
-test('exec hasIndices', (t) => {
-    t.notOk(new RE2('1').hasIndices);
-    t.notOk(new RE2(/1/).hasIndices);
+test('exec hasIndices', () => {
+    t.ok(!new RE2('1').hasIndices);
+    t.ok(!new RE2(/1/).hasIndices);
 
     const re = new RE2('(aa)(?<b>b)?(?<c>ccc)', 'd');
 
@@ -385,15 +386,10 @@ test('exec hasIndices', (t) => {
     t.deepEqual(result.indices.groups.b, undefined);
     t.deepEqual(result.indices.groups.c, [3, 6]);
 
-    try {
-        const re = new RE2(new RegExp('1', 'd'));
-        t.ok(re.hasIndices);
-    } catch (e) {
-        // squelch
-    }
+    t.ok(new RE2(new RegExp('1', 'd')).hasIndices);
 });
 
-test('exec hasIndices lastIndex', (t) => {
+test('exec hasIndices lastIndex', () => {
     const re2 = new RE2('a', 'dg');
 
     t.equal(re2.lastIndex, 0);
@@ -413,7 +409,7 @@ test('exec hasIndices lastIndex', (t) => {
     t.equal(result, null);
 });
 
-test('exec buffer vs string', (t) => {
+test('exec buffer vs string', () => {
     const re2 = new RE2('.', 'g'),
         pattern = 'abcdefg';
 
@@ -430,7 +426,7 @@ test('exec buffer vs string', (t) => {
     t.equal(result2.index, 2);
 });
 
-test('exec found empty string', (t) => {
+test('exec found empty string', () => {
     const re2 = new RE2('^.*?'),
         match = re2.exec('');
 
@@ -440,7 +436,7 @@ test('exec found empty string', (t) => {
     t.equal(match.groups, undefined);
 });
 
-test('exec out-of-range lastIndex on non-ASCII subject', (t) => {
+test('exec out-of-range lastIndex on non-ASCII subject', () => {
     // lastIndex is validated against the UTF-16 length, not the UTF-8 byte length.
     // "éé" is 2 UTF-16 units but 4 UTF-8 bytes; a lastIndex between them used to
     // pass the byte-length guard and read past the buffer (GHSA-ff84-5f28-78qj).

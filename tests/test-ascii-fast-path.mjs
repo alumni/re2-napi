@@ -1,6 +1,7 @@
-import test from 'tape-six';
-import { RE2 } from '../re2.js';
+import t from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
+import test from 'node:test';
+import { RE2 } from '../re2.js';
 
 // The ASCII fast path: when an input string is pure ASCII, byte offsets equal
 // UTF-16 offsets, so the C++ side skips the UTF-8 -> UTF-16 scan. These tests
@@ -10,7 +11,7 @@ import { Buffer } from 'node:buffer';
 //  - for non-ASCII strings, offsets must still be UTF-16 (conversion happens),
 //    i.e. they must differ from the Buffer's byte offsets.
 
-test('ascii fast path: exec offsets match buffer offsets (g, d)', (t) => {
+test('ascii fast path: exec offsets match buffer offsets (g, d)', () => {
     const s = 'ab 12 cd 345 ef';
     const b = Buffer.from(s);
     const reS = new RE2('(\\d+)', 'dg'),
@@ -29,7 +30,7 @@ test('ascii fast path: exec offsets match buffer offsets (g, d)', (t) => {
     }
 });
 
-test('non-ascii: exec offsets are UTF-16, differ from buffer bytes', (t) => {
+test('non-ascii: exec offsets are UTF-16, differ from buffer bytes', () => {
     // 'é' (U+00E9) is 1 UTF-16 unit but 2 UTF-8 bytes.
     const s = 'né 12';
     const rs = new RE2('(\\d+)', 'd').exec(s);
@@ -47,7 +48,7 @@ test('non-ascii: exec offsets are UTF-16, differ from buffer bytes', (t) => {
     ]);
 });
 
-test('non-ascii: global exec lastIndex stays UTF-16 across matches', (t) => {
+test('non-ascii: global exec lastIndex stays UTF-16 across matches', () => {
     const re = new RE2('\\d', 'g');
     const s = 'é1é2'; // é at 0 and 2, digits at 1 and 3
 
@@ -62,24 +63,24 @@ test('non-ascii: global exec lastIndex stays UTF-16 across matches', (t) => {
     t.equal(re.exec(s), null);
 });
 
-test('ascii fast path: match index matches buffer', (t) => {
+test('ascii fast path: match index matches buffer', () => {
     const s = 'xx99yy';
     t.equal(new RE2('(\\d+)').match(s).index, 2);
     t.equal(new RE2('(\\d+)').match(Buffer.from(s)).index, 2);
 });
 
-test('ascii fast path: search index matches buffer', (t) => {
+test('ascii fast path: search index matches buffer', () => {
     const s = 'abc12';
     t.equal(new RE2('\\d').search(s), 3);
     t.equal(new RE2('\\d').search(Buffer.from(s)), 3);
 });
 
-test('non-ascii: search index is UTF-16, differs from buffer', (t) => {
+test('non-ascii: search index is UTF-16, differs from buffer', () => {
     t.equal(new RE2('\\d').search('é12'), 1);
     t.equal(new RE2('\\d').search(Buffer.from('é12')), 2);
 });
 
-test('ascii fast path: replace function receives UTF-16 offsets', (t) => {
+test('ascii fast path: replace function receives UTF-16 offsets', () => {
     const offsets = [];
     const out = new RE2('\\d', 'g').replace('a1b2c3', (_m, off) => {
         offsets.push(off);
@@ -89,7 +90,7 @@ test('ascii fast path: replace function receives UTF-16 offsets', (t) => {
     t.deepEqual(offsets, [1, 3, 5]);
 });
 
-test('non-ascii: replace function offset is UTF-16', (t) => {
+test('non-ascii: replace function offset is UTF-16', () => {
     const offsets = [];
     const out = new RE2('\\d', 'g').replace('é1é2', (_m, off) => {
         offsets.push(off);
@@ -99,7 +100,7 @@ test('non-ascii: replace function offset is UTF-16', (t) => {
     t.deepEqual(offsets, [1, 3]);
 });
 
-test('ascii fast path: sticky lastIndex advancement matches buffer', (t) => {
+test('ascii fast path: sticky lastIndex advancement matches buffer', () => {
     const s = 'a b c';
     const reS = new RE2('\\S', 'y'),
         reB = new RE2('\\S', 'y');

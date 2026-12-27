@@ -1,10 +1,11 @@
-import test from 'tape-six';
+import t from 'node:assert/strict';
+import test from 'node:test';
 import { RE2 } from '../../re2.js';
 
 // tests
 // these tests modify the global state of RE2 and cannot be run in parallel with other tests in the same process
 
-test('test new unicode warnOnce', (t) => {
+test('test new unicode warnOnce', () => {
     let errorMessage = '';
 
     const oldConsole = console;
@@ -16,7 +17,7 @@ test('test new unicode warnOnce', (t) => {
     errorMessage = '';
 
     a = new RE2('.?');
-    t.notOk(errorMessage);
+    t.ok(!errorMessage);
 
     RE2.unicodeWarningLevel = 'warnOnce';
     a = new RE2('.+');
@@ -26,7 +27,7 @@ test('test new unicode warnOnce', (t) => {
     console = oldConsole;
 });
 
-test('test new unicode warn', (t) => {
+test('test new unicode warn', () => {
     let errorMessage = '';
 
     const oldConsole = console;
@@ -44,7 +45,7 @@ test('test new unicode warn', (t) => {
     console = oldConsole;
 });
 
-test('test new unicode throw', (t) => {
+test('test new unicode throw', () => {
     RE2.unicodeWarningLevel = 'throw';
 
     try {

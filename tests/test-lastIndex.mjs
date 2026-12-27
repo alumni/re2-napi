@@ -1,4 +1,5 @@
-import test from 'tape-six';
+import t from 'node:assert/strict';
+import test from 'node:test';
 import { RE2 } from '../re2.js';
 
 const operations = {
@@ -22,7 +23,7 @@ const outcome = (re, operation, str, lastIndex) => {
     };
 };
 
-test('test lastIndex inside a surrogate pair: the next character', (t) => {
+test('test lastIndex inside a surrogate pair: the next character', () => {
     const at = (pattern, flags, lastIndex) => {
         const re = new RE2(pattern, flags);
         re.lastIndex = lastIndex;
@@ -60,7 +61,7 @@ test('test lastIndex inside a surrogate pair: the next character', (t) => {
     }
 });
 
-test('test lastIndex: ++ after an empty match ends the loop', (t) => {
+test('test lastIndex: ++ after an empty match ends the loop', () => {
     const re = new RE2('x*', 'gu');
     const found = [];
     for (let match; (match = re.exec('😀xx😀')) && found.length < 9;) {
@@ -76,7 +77,7 @@ test('test lastIndex: ++ after an empty match ends the loop', (t) => {
 });
 
 for (const [name, operation] of Object.entries(operations)) {
-    test('test lastIndex like RegExp: ' + name, (t) => {
+    test('test lastIndex like RegExp: ' + name, () => {
         for (const flags of ['u', 'gu', 'uy', 'guy']) {
             for (const pattern of ['a', '(b)|x', 'none', 'c?']) {
                 for (const str of ['abca', 'éaбb', 'a'.repeat(1500)]) {
@@ -103,7 +104,7 @@ for (const [name, operation] of Object.entries(operations)) {
     });
 }
 
-test('test loops at two places of a long text', (t) => {
+test('test loops at two places of a long text', () => {
     // walking from one place to the other each time takes about a minute
     const size = 400_000;
     const text = 'é'.repeat(size);

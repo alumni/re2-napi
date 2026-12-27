@@ -1,8 +1,9 @@
-import test from 'tape-six';
-import { RE2 } from '../re2.js';
+import t from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { spawnSync } from 'node:child_process';
+import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { RE2 } from '../re2.js';
 
 const re2Path = fileURLToPath(new URL('../re2.js', import.meta.url));
 
@@ -11,7 +12,7 @@ const re2Path = fileURLToPath(new URL('../re2.js', import.meta.url));
 // These tests are copied from MDN:
 // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace
 
-test('test replace string', (t) => {
+test('test replace string', () => {
     let re = new RE2(/apples/gi);
     let result = re.replace(
         'Apples are round, and apples are juicy.',
@@ -28,7 +29,7 @@ test('test replace string', (t) => {
     t.equal(result, 'Smith, John');
 });
 
-test('test replace functional replacer', (t) => {
+test('test replace functional replacer', () => {
     function replacer(match, p1, p2, p3, offset, string) {
         // p1 is nondigits, p2 digits, and p3 non-alphanumerics
         return [p1, p2, p3].join(' - ');
@@ -39,7 +40,7 @@ test('test replace functional replacer', (t) => {
     t.equal(result, 'abc - 12345 - #$*%');
 });
 
-test('test replace functional upper to hyphen lower', (t) => {
+test('test replace functional upper to hyphen lower', () => {
     function upperToHyphenLower(match) {
         return '-' + match.toLowerCase();
     }
@@ -49,7 +50,7 @@ test('test replace functional upper to hyphen lower', (t) => {
     t.equal(result, 'border-top');
 });
 
-test('test replace functional convert', (t) => {
+test('test replace functional convert', () => {
     function convert(str, p1, offset, s) {
         return ((p1 - 32) * 5) / 9 + 'C';
     }
@@ -69,7 +70,7 @@ test('test replace functional convert', (t) => {
     t.equal(re.replace('212F', convert), '100C');
 });
 
-test('test replace functional loop', (t) => {
+test('test replace functional loop', () => {
     const logs = [];
     RE2(/(x_*)|(-)/g).replace('x-x_', function (match, p1, p2) {
         if (p1) {
@@ -82,7 +83,7 @@ test('test replace functional loop', (t) => {
     t.deepEqual(logs, ['on:  1', 'off: 1', 'on:  2']);
 });
 
-test('test replace invalid', (t) => {
+test('test replace invalid', () => {
     const re = RE2('');
 
     try {
@@ -129,7 +130,7 @@ test('test replace invalid', (t) => {
         t.fail(); // shouldn't be here
     } catch (e) {
         t.equal(e, 'corner1');
-        t.notOk(arg2Stringified);
+        t.ok(!arg2Stringified);
     }
 
     try {
@@ -155,7 +156,7 @@ test('test replace invalid', (t) => {
 
 // Unicode tests
 
-test('test replace string unicode', (t) => {
+test('test replace string unicode', () => {
     let re = new RE2(/яблоки/gi);
     let result = re.replace('Яблоки красны, яблоки сочны.', 'апельсины');
     t.equal(result, 'апельсины красны, апельсины сочны.');
@@ -173,7 +174,7 @@ test('test replace string unicode', (t) => {
     t.equal(result, 'Петров, Пётр');
 });
 
-test('test replace functional unicode', (t) => {
+test('test replace functional unicode', () => {
     function replacer(match, offset, string) {
         t.equal(typeof offset, 'number');
         t.equal(typeof string, 'string');
@@ -189,7 +190,7 @@ test('test replace functional unicode', (t) => {
 
 // Buffer tests
 
-test('test replace string buffer', (t) => {
+test('test replace string buffer', () => {
     const re = new RE2(/яблоки/gi);
     let result = re.replace(
         Buffer.from('Яблоки красны, яблоки сочны.'),
@@ -213,7 +214,7 @@ test('test replace string buffer', (t) => {
     t.equal(result, 'апельсины красны, апельсины сочны.');
 });
 
-test('test replace functional buffer', (t) => {
+test('test replace functional buffer', () => {
     function replacer(match, offset, string) {
         t.ok(match instanceof Buffer);
         t.equal(typeof offset, 'number');
@@ -231,7 +232,7 @@ test('test replace functional buffer', (t) => {
     t.equal(result, 'Иван и Пётр');
 });
 
-test('test replace0', (t) => {
+test('test replace0', () => {
     const replacer = (match) => 'MARKER' + match;
 
     let re = new RE2(/^/g);
@@ -255,7 +256,7 @@ test('test replace0', (t) => {
 
 // Sticky tests
 
-test('test replace sticky', (t) => {
+test('test replace sticky', () => {
     const re = new RE2(/[A-E]/y);
 
     t.equal(re.replace('ABCDEFABCDEF', '!'), '!BCDEFABCDEF');
@@ -279,7 +280,7 @@ test('test replace sticky', (t) => {
 
 // Non-matches
 
-test('test replace one non-match', (t) => {
+test('test replace one non-match', () => {
     const replacer = (match, capture, offset, string) => {
         t.equal(typeof offset, 'number');
         t.equal(typeof match, 'string');
@@ -294,7 +295,7 @@ test('test replace one non-match', (t) => {
     re.replace('hello ', replacer);
 });
 
-test('test replace two non-matches', (t) => {
+test('test replace two non-matches', () => {
     const replacer = (match, capture1, capture2, offset, string, groups) => {
         t.equal(typeof offset, 'number');
         t.equal(typeof match, 'string');
@@ -316,7 +317,7 @@ test('test replace two non-matches', (t) => {
     t.equal(result, 'az');
 });
 
-test('test replace group simple', (t) => {
+test('test replace group simple', () => {
     const re = new RE2(/(2)/);
 
     let result = re.replace('123', '$0');
@@ -334,7 +335,7 @@ test('test replace group simple', (t) => {
     t.equal(result, '1$023');
 });
 
-test('test replace group cases', (t) => {
+test('test replace group cases', () => {
     let re = new RE2(/(test)/g);
     let result = re.replace('123', '$1$20');
     t.equal(result, '123');
@@ -358,7 +359,7 @@ test('test replace group cases', (t) => {
     t.equal(result, '$1$2123');
 });
 
-test('test replace empty replacement', (t) => {
+test('test replace empty replacement', () => {
     t.equal('ac', 'abc'.replace(RE2('b'), ''));
 });
 
@@ -373,14 +374,14 @@ const rangeErrorOf = (fn) => {
     return false;
 };
 
-test('test replace amplified template throws RangeError', (t) => {
+test('test replace amplified template throws RangeError', () => {
     const re = new RE2('a', 'g');
     t.ok(rangeErrorOf(() => re.replace('a'.repeat(40000), "$'")));
     t.ok(rangeErrorOf(() => re.replace('a'.repeat(40000), '$`')));
     t.ok(rangeErrorOf(() => re.replace(Buffer.alloc(120000, 97), "$'")));
 });
 
-test('test replace amplified function result throws RangeError', (t) => {
+test('test replace amplified function result throws RangeError', () => {
     const part = 'x'.repeat(1 << 20);
     const re = new RE2('a', 'g');
     t.ok(rangeErrorOf(() => re.replace(Buffer.alloc(1024, 97), () => part)));
@@ -389,7 +390,7 @@ test('test replace amplified function result throws RangeError', (t) => {
 // ulimit -v limits the address space on Linux; elsewhere it is absent or ignored
 (process.platform === 'linux' ? test : test.skip)(
     'test replace rejects an amplified result before allocating it',
-    (t) => {
+    () => {
         const script = `
       const RE2 = require(${JSON.stringify(re2Path)});
       const attempt = (source, subject) => {
@@ -423,7 +424,7 @@ test('test replace amplified function result throws RangeError', (t) => {
     },
 );
 
-test('test replace with a size pass matches the built-in engine', (t) => {
+test('test replace with a size pass matches the built-in engine', () => {
     const texts = [
         'b'.repeat(40000) + 'a' + 'c'.repeat(10),
         'é'.repeat(40000) + 'a' + '😀'.repeat(10),
@@ -439,7 +440,7 @@ test('test replace with a size pass matches the built-in engine', (t) => {
     }
 });
 
-test('test replace with a size pass updates lastIndex once', (t) => {
+test('test replace with a size pass updates lastIndex once', () => {
     const text = 'b'.repeat(40000) + 'aa';
 
     const re = new RE2('a', 'y');
@@ -466,7 +467,7 @@ const offsetsOf = (re, text, useBuffers) => {
     return offsets;
 };
 
-test('test replace function offsets match the built-in engine', (t) => {
+test('test replace function offsets match the built-in engine', () => {
     const texts = ['é<a>&😀中<', '😀😀a😀', 'ИВАН и пЁтр', 'abc', ''];
     const sources = ['', '[<>&]', '(.)', '\\b', '😀|中'];
     for (const text of texts) {
@@ -482,7 +483,7 @@ test('test replace function offsets match the built-in engine', (t) => {
     }
 });
 
-test('test replace function offsets after a sticky start', (t) => {
+test('test replace function offsets after a sticky start', () => {
     const text = 'éé<é<😀<';
     const re = new RE2('<', 'y');
     const native = /</uy;
@@ -496,7 +497,7 @@ test('test replace function offsets after a sticky start', (t) => {
     }
 });
 
-test('test replace function offsets on a buffer are character offsets', (t) => {
+test('test replace function offsets on a buffer are character offsets', () => {
     const text = 'é<a>&😀中<';
     t.deepEqual(
         offsetsOf(new RE2('[<>&]', 'g'), Buffer.from(text)),
@@ -504,7 +505,7 @@ test('test replace function offsets on a buffer are character offsets', (t) => {
     );
 });
 
-test('test replace function byte offsets with useBuffers', (t) => {
+test('test replace function byte offsets with useBuffers', () => {
     const text = 'é<a>&😀中<';
     const expected = offsetsOf(/[<>&]/gu, text).map((index) =>
         Buffer.byteLength(text.slice(0, index)),
@@ -512,7 +513,7 @@ test('test replace function byte offsets with useBuffers', (t) => {
     t.deepEqual(offsetsOf(new RE2('[<>&]', 'g'), text, true), expected);
 });
 
-test('test replace keeps NUL characters in a string result', (t) => {
+test('test replace keeps NUL characters in a string result', () => {
     const text = 'a\0b\0é\0😀b';
     for (const template of ['\0', '[\0$&\0]', "$'", '$`\0']) {
         t.equal(
@@ -523,7 +524,7 @@ test('test replace keeps NUL characters in a string result', (t) => {
     }
 });
 
-test('test replace keeps templates and results of any length', (t) => {
+test('test replace keeps templates and results of any length', () => {
     const re = new RE2('b', 'u');
     for (const ch of ['x', 'é', '中', '😀']) {
         // the length in UTF-8 passes through every value around 256

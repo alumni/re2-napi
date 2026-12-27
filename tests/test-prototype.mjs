@@ -1,9 +1,10 @@
-import test from 'tape-six';
+import t from 'node:assert/strict';
+import test from 'node:test';
 import { RE2 } from '../re2.js';
 
 // tests
 
-test('test prototype', (t) => {
+test('test prototype', () => {
     t.equal(RE2.prototype.source, '(?:)');
     t.equal(RE2.prototype.flags, '');
     t.equal(RE2.prototype.global, undefined);

@@ -1,8 +1,9 @@
-import test from 'tape-six';
-import { RE2 } from '../re2.js';
+import t from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
+import test from 'node:test';
+import { RE2 } from '../re2.js';
 
-test('test set basics', (t) => {
+test('test set basics', () => {
     const set = new RE2.Set(['foo', 'bar'], 'im');
 
     t.ok(set instanceof Object);
@@ -16,7 +17,7 @@ test('test set basics', (t) => {
     t.equal(set.toString(), '/foo|bar/imu');
 });
 
-test('test set matching', (t) => {
+test('test set matching', () => {
     const set = new RE2.Set(['foo', 'bar'], 'i');
 
     const result = set.match('xxFOOxxbar');
@@ -27,17 +28,17 @@ test('test set matching', (t) => {
     t.equal(set.match('nothing here').length, 0);
 });
 
-test('test set anchors', (t) => {
+test('test set anchors', () => {
     const start = new RE2.Set(['abc'], { anchor: 'start' });
     const both = new RE2.Set(['abc'], { anchor: 'both' });
 
     t.equal(start.test('zabc'), false);
     t.equal(start.test('abc'), true);
     t.ok(both.test('abc'));
-    t.notOk(both.test('abc1'));
+    t.ok(!both.test('abc1'));
 });
 
-test('test set iterable', (t) => {
+test('test set iterable', () => {
     function* gen() {
         yield 'cat';
         yield 'dog';
@@ -50,13 +51,13 @@ test('test set iterable', (t) => {
     t.equal(result[0], 1);
 });
 
-test('test set flags override', (t) => {
+test('test set flags override', () => {
     const set = new RE2.Set([/abc/], 'i');
     t.ok(set.test('ABC'));
     t.equal(set.flags, 'iu');
 });
 
-test('test set unicode inputs', (t) => {
+test('test set unicode inputs', () => {
     const patterns = ['🙂', '猫', '🍣+', '東京', '\\p{Hiragana}+'];
     const set = new RE2.Set(patterns, 'u');
     const input = 'prefix🙂と猫と🍣🍣を食べる東京ひらがな';
@@ -75,11 +76,11 @@ test('test set unicode inputs', (t) => {
     t.ok(set.test(buf));
 
     const miss = new RE2.Set(['🚀', '漢字'], 'u');
-    t.notOk(miss.test(input));
+    t.ok(!miss.test(input));
     t.equal(miss.match(input).length, 0);
 });
 
-test('test set empty and duplicates', (t) => {
+test('test set empty and duplicates', () => {
     const emptySet = new RE2.Set([]);
     t.equal(emptySet.size, 0);
     t.equal(emptySet.test('anything'), false);
@@ -92,7 +93,7 @@ test('test set empty and duplicates', (t) => {
     t.deepEqual(r, [0, 1, 2]);
 });
 
-test('test set inconsistent flags', (t) => {
+test('test set inconsistent flags', () => {
     try {
         const set = new RE2.Set([/abc/i, /abc/m]);
         t.fail();
@@ -101,7 +102,7 @@ test('test set inconsistent flags', (t) => {
     }
 });
 
-test('test set invalid flags char', (t) => {
+test('test set invalid flags char', () => {
     try {
         const set = new RE2.Set(['foo'], 'q');
         t.fail();
@@ -110,14 +111,14 @@ test('test set invalid flags char', (t) => {
     }
 });
 
-test('test set anchor option with flags', (t) => {
+test('test set anchor option with flags', () => {
     const set = new RE2.Set(['^foo', '^bar'], 'i', { anchor: 'both' });
     t.equal(set.anchor, 'both');
     t.equal(set.match('foo').length, 1);
     t.equal(set.match('xfoo').length, 0);
 });
 
-test('test set invalid', (t) => {
+test('test set invalid', () => {
     try {
         const set = new RE2.Set([null]);
         t.fail();
@@ -126,18 +127,18 @@ test('test set invalid', (t) => {
     }
 });
 
-test('test set maxMem default', (t) => {
+test('test set maxMem default', () => {
     const set = new RE2.Set(['foo', 'bar']);
     t.equal(set.maxMem, 8 << 20); // RE2's kDefaultMaxMem is 8 MiB
 });
 
-test('test set maxMem accepted and exposed', (t) => {
+test('test set maxMem accepted and exposed', () => {
     const set = new RE2.Set(['foo', 'bar'], { maxMem: 64 * 1024 * 1024 });
     t.equal(set.maxMem, 64 * 1024 * 1024);
     t.ok(set.test('foo bar'));
 });
 
-test('test set maxMem with flags arg', (t) => {
+test('test set maxMem with flags arg', () => {
     const set = new RE2.Set(['foo'], 'i', {
         maxMem: 16 * 1024 * 1024,
         anchor: 'start',
@@ -146,7 +147,7 @@ test('test set maxMem with flags arg', (t) => {
     t.equal(set.anchor, 'start');
 });
 
-test('test set maxMem rejects invalid values', (t) => {
+test('test set maxMem rejects invalid values', () => {
     const bad = [0, -1, 1.5, 'huge', NaN, Infinity, 2 ** 53];
     for (const v of bad) {
         try {
@@ -158,7 +159,7 @@ test('test set maxMem rejects invalid values', (t) => {
     }
 });
 
-test('test set maxMem raises compile ceiling', (t) => {
+test('test set maxMem raises compile ceiling', () => {
     // Random-prefix 8-char tokens — no shared prefix structure for the DFA
     // to factor. At N=14000 the default 8 MiB budget rejects compilation;
     // bumping maxMem to 64 MiB lets it through.
@@ -196,7 +197,7 @@ test('test set maxMem raises compile ceiling', (t) => {
     t.ok(bigger.test(patterns[0]));
 });
 
-test('test set without a match returns a new array', (t) => {
+test('test set without a match returns a new array', () => {
     const set = new RE2.Set(['foo', 'bar'], 'u');
     const first = set.match('nothing');
     const second = set.match('nothing');

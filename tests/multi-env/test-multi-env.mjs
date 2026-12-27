@@ -1,6 +1,7 @@
-import test from 'tape-six';
+import t from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 // An embedder, such as Electron, can run more than one Node.js environment in
@@ -8,9 +9,6 @@ import { fileURLToPath } from 'node:url';
 // multi_env.cc does the same. It needs Node.js 26.11 or later.
 
 // utilities
-
-const [major = 0, minor = 0] = process.versions.node.split('.').map(Number);
-const supported = major > 26 || (major === 26 && minor >= 11);
 
 const re2Path = fileURLToPath(new URL('../../re2.js', import.meta.url));
 const harnessDir = fileURLToPath(new URL('./', import.meta.url));
@@ -72,16 +70,17 @@ const countLeakedContexts = (source) => {
 };
 
 // tests
-
+const [major = 0, minor = 0] = process.versions.node.split('.').map(Number);
+const supported = major > 26 || (major === 26 && minor >= 11);
 const testIfSupported = supported ? test : test.skip;
 
-testIfSupported('test environments without RE2 release their contexts', (t) => {
+testIfSupported('test environments without RE2 release their contexts', () => {
     const { status, leaked } = countLeakedContexts("return 'aaa';");
     t.equal(status, 0);
     t.equal(leaked, 0);
 });
 
-testIfSupported('test environments with RE2 release their contexts', (t) => {
+testIfSupported('test environments with RE2 release their contexts', () => {
     const { status, leaked } = countLeakedContexts(`
     const RE2 = require('module').createRequire(${JSON.stringify(re2Path)})(
       ${JSON.stringify(re2Path)}

@@ -1,10 +1,11 @@
-import test from 'tape-six';
-import { RE2 } from '../re2.js';
+import t from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
+import test from 'node:test';
+import { RE2 } from '../re2.js';
 
 // utilities
 
-const verifyBuffer = (bufArray, t) =>
+const verifyBuffer = (bufArray) =>
     bufArray.map((x) => {
         t.ok(x instanceof Buffer);
         return x.toString();
@@ -15,7 +16,7 @@ const verifyBuffer = (bufArray, t) =>
 // These tests are copied from MDN:
 // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/split
 
-test('test split', (t) => {
+test('test split', () => {
     let re = new RE2(/\s+/);
     let result = re.split('Oh brave new world that has such people in it.');
     t.deepEqual(result, [
@@ -97,7 +98,7 @@ test('test split', (t) => {
     );
 });
 
-test('test_splitInvalid', (t) => {
+test('test_splitInvalid', () => {
     const re = RE2('');
 
     try {
@@ -112,7 +113,7 @@ test('test_splitInvalid', (t) => {
     }
 });
 
-test('test_cornerCases', (t) => {
+test('test_cornerCases', () => {
     const re = new RE2(/1/);
     const result = re.split('23456');
     t.deepEqual(result, ['23456']);
@@ -120,7 +121,7 @@ test('test_cornerCases', (t) => {
 
 // Unicode tests
 
-test('test split unicode', (t) => {
+test('test split unicode', () => {
     let re = new RE2(/\s+/);
     let result = re.split('Она не понимает, что этим убивает меня.');
     t.deepEqual(result, [
@@ -171,12 +172,12 @@ test('test split unicode', (t) => {
 
 // Buffer tests
 
-test('test split buffer', (t) => {
+test('test split buffer', () => {
     let re = new RE2(/\s+/);
     let result = re.split(
         Buffer.from('Она не понимает, что этим убивает меня.'),
     );
-    t.deepEqual(verifyBuffer(result, t), [
+    t.deepEqual(verifyBuffer(result), [
         'Она',
         'не',
         'понимает,',
@@ -188,7 +189,7 @@ test('test split buffer', (t) => {
 
     re = new RE2(',');
     result = re.split(Buffer.from('Пн,Вт,Ср,Чт,Пт,Сб,Вс'));
-    t.deepEqual(verifyBuffer(result, t), [
+    t.deepEqual(verifyBuffer(result), [
         'Пн',
         'Вт',
         'Ср',
@@ -202,7 +203,7 @@ test('test split buffer', (t) => {
     result = re.split(
         Buffer.from('Ваня Иванов ;Петро Петренко; Саша Машин ; Маша Сашина'),
     );
-    t.deepEqual(verifyBuffer(result, t), [
+    t.deepEqual(verifyBuffer(result), [
         'Ваня Иванов',
         'Петро Петренко',
         'Саша Машин',
@@ -211,11 +212,11 @@ test('test split buffer', (t) => {
 
     re = new RE2(/\s+/);
     result = re.split(Buffer.from('Привет мир. Как дела?'), 3);
-    t.deepEqual(verifyBuffer(result, t), ['Привет', 'мир.', 'Как']);
+    t.deepEqual(verifyBuffer(result), ['Привет', 'мир.', 'Как']);
 
     re = new RE2(/(\d)/);
     result = re.split(Buffer.from('Привет 1 слово. Предложение номер 2.'));
-    t.deepEqual(verifyBuffer(result, t), [
+    t.deepEqual(verifyBuffer(result), [
         'Привет ',
         '1',
         ' слово. Предложение номер ',
@@ -232,7 +233,7 @@ test('test split buffer', (t) => {
     );
 });
 
-test('test split alternation groups', (t) => {
+test('test split alternation groups', () => {
     const re = new RE2(/(a)|(b)/);
     const result = re.split('xaxbx');
     t.deepEqual(result, ['x', 'a', undefined, 'x', undefined, 'b', 'x']);
@@ -252,7 +253,7 @@ test('test split alternation groups', (t) => {
 
 // Zero-width matches
 
-test('test split zero-width matches like the built-in engine', (t) => {
+test('test split zero-width matches like the built-in engine', () => {
     const cases = [
         ['  a', '\\b'],
         ['abc', '$', 'm'],
@@ -278,7 +279,7 @@ test('test split zero-width matches like the built-in engine', (t) => {
     }
 });
 
-test('test split uses a distant zero-width match', (t) => {
+test('test split uses a distant zero-width match', () => {
     const text = '中'.repeat(50000);
     const result = new RE2('\\b').split(text + 'a');
     t.equal(result.length, 2);
@@ -286,22 +287,22 @@ test('test split uses a distant zero-width match', (t) => {
     t.equal(result[1], 'a');
 });
 
-test('test split never divides a multi-byte character', (t) => {
+test('test split never divides a multi-byte character', () => {
     t.deepEqual(new RE2('\\B').split('aab😀'), ['a', 'a', 'b😀']);
     t.deepEqual(new RE2('\\B').split('b中é'), ['b中', 'é']);
-    t.deepEqual(verifyBuffer(new RE2('\\B').split(Buffer.from('aab😀')), t), [
+    t.deepEqual(verifyBuffer(new RE2('\\B').split(Buffer.from('aab😀'))), [
         'a',
         'a',
         'b😀',
     ]);
 });
 
-test('test split zero-width matches in a buffer', (t) => {
+test('test split zero-width matches in a buffer', () => {
     const result = new RE2('\\b').split(Buffer.from('中文 a'));
-    t.deepEqual(verifyBuffer(result, t), ['中文 ', 'a']);
+    t.deepEqual(verifyBuffer(result), ['中文 ', 'a']);
 });
 
-test('test split zero-width match before a truncated character', (t) => {
+test('test split zero-width match before a truncated character', () => {
     const result = new RE2('').split(Buffer.from([0x61, 0xe4]));
     t.deepEqual(
         result.map((x) => [...x]),
@@ -311,7 +312,7 @@ test('test split zero-width match before a truncated character', (t) => {
 
 // Limit coercion: expected values come from ECMA-262 RegExp.prototype[%Symbol.split%] and ToUint32
 
-test('test split converts its limit with ToUint32', (t) => {
+test('test split converts its limit with ToUint32', () => {
     const all = ['a', 'b', 'c'],
         one = ['a'],
         two = ['a', 'b'];
@@ -355,19 +356,19 @@ test('test split converts its limit with ToUint32', (t) => {
     });
 });
 
-test('test split with a limit of 0 searches nothing', (t) => {
+test('test split with a limit of 0 searches nothing', () => {
     t.deepEqual(new RE2('x').split('', 0), []);
     t.deepEqual(new RE2('').split('', 0), []);
     t.deepEqual(new RE2(',').split(Buffer.from('a,b'), 0), []);
     t.deepEqual('a,b'.split(new RE2(','), 0), []);
 });
 
-test('test split limit on a binary subject', (t) => {
+test('test split limit on a binary subject', () => {
     const result = new RE2(',').split(Buffer.from('a,b,c'), '2');
-    t.deepEqual(verifyBuffer(result, t), ['a', 'b']);
+    t.deepEqual(verifyBuffer(result), ['a', 'b']);
 });
 
-test('test split passes on limit conversion errors', (t) => {
+test('test split passes on limit conversion errors', () => {
     const re = new RE2(',');
 
     try {
@@ -391,7 +392,7 @@ test('test split passes on limit conversion errors', (t) => {
     }
 });
 
-test('test split converts the subject before the limit', (t) => {
+test('test split converts the subject before the limit', () => {
     const order = [];
     const result = new RE2(',').split(
         {
@@ -411,7 +412,7 @@ test('test split converts the subject before the limit', (t) => {
     t.deepEqual(result, ['a']);
 });
 
-test('test split survives a limit that uses the same object', (t) => {
+test('test split survives a limit that uses the same object', () => {
     const re = new RE2(',');
     const result = re.split('a,b', {
         valueOf() {
@@ -422,7 +423,7 @@ test('test split survives a limit that uses the same object', (t) => {
     t.deepEqual(result, ['a']);
 });
 
-test('test split returns a converted subject', (t) => {
+test('test split returns a converted subject', () => {
     t.deepEqual(new RE2('x').split(123), ['123']);
     t.deepEqual(new RE2('2').split(123), ['1', '3']);
     t.deepEqual(new RE2('x').split(''), ['']);
@@ -431,7 +432,7 @@ test('test split returns a converted subject', (t) => {
 
 // Sticky tests
 
-test('test split sticky', (t) => {
+test('test split sticky', () => {
     const re = new RE2(/\s+/y); // sticky is ignored
 
     const result = re.split('Oh brave new world that has such people in it.');
