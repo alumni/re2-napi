@@ -99,7 +99,7 @@ fn read_pattern(call: &Call<'_, EnvData>, value: Value<'_>) -> Result<(Vec<u8>, 
         Kind::String => env.utf8(value)?,
         Kind::Object => {
             if let Some(re2) = env.unwrap(value, &call.data.re2_objects) {
-                return Ok((re2.source.clone(), re2.source.clone()));
+                return Ok((re2.regex.source.clone(), re2.regex.source.clone()));
             }
             // SAFETY: the bytes are copied before any JavaScript runs.
             let bytes = unsafe { binary_data(env, call.data, value) }?.map(<[u8]>::to_vec);

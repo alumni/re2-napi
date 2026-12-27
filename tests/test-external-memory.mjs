@@ -67,3 +67,13 @@ test('test dropped sets of many patterns are collected', options, async () => {
     const collected = await countCollected(() => new RE2.Set(patterns, 'u'));
     t.ok(collected > COUNT / 2);
 });
+
+test('test copies share a long pattern', () => {
+    // a class of one character: the compiled pattern is small
+    const re = new RE2('[' + 'a'.repeat(200_000) + ']', 'gu');
+    const before = process.memoryUsage.rss();
+    const copies = Array.from({ length: COUNT }, () => new RE2(re));
+    const growth = process.memoryUsage.rss() - before;
+    t.equal(copies.at(-1).source, re.source);
+    t.ok(growth < 100 * 1024 * 1024, `grew by ${growth} bytes`);
+});

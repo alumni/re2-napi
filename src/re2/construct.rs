@@ -1,8 +1,9 @@
 //! The `RE2` constructor.
 
 use std::collections::HashSet;
+use std::rc::Rc;
 
-use super::Re2;
+use super::{Compiled, Re2};
 use crate::engine::Regex;
 use crate::env::EnvData;
 use crate::flags::Flags;
@@ -11,11 +12,15 @@ use crate::napi::{Call, Env, Error, Kind, Result, Value};
 use crate::pattern::{escape_source, translate};
 use crate::warning::warn;
 
+enum Text {
+    New(Vec<u8>),
+    /// Of an `RE2` pattern, with the flags that it was made with.
+    Compiled(Rc<Compiled>, Flags),
+}
+
 /// A pattern argument.
 struct Pattern {
-    text: Vec<u8>,
-    /// The `source` property.
-    source: Vec<u8>,
+    text: Text,
     /// Flags that come with the pattern.
     flags: Flags,
     /// The `maxMem` option of an `RE2` pattern, else 0.
@@ -25,8 +30,7 @@ struct Pattern {
 impl Pattern {
     fn new(text: Vec<u8>, flags: Flags) -> Self {
         Pattern {
-            source: escape_source(&text),
-            text,
+            text: Text::New(text),
             flags,
             max_mem: 0,
         }
@@ -43,10 +47,8 @@ impl Pattern {
             }
             Kind::Object => {
                 if let Some(re2) = env.unwrap(value, &call.data.re2_objects) {
-                    // not the translated pattern: it includes the m flag of the original
                     Some(Pattern {
-                        text: re2.source.clone(),
-                        source: re2.source.clone(),
+                        text: Text::Compiled(re2.regex.clone(), re2.flags),
                         flags: re2.flags.with(Flags::UNICODE),
                         max_mem: re2.max_mem,
                     })
@@ -99,6 +101,21 @@ pub fn read_max_mem<'a>(env: Env<'a>, options: Value<'a>, invalid: Error) -> Res
     }
 }
 
+fn compile(text: &[u8], source: Vec<u8>, flags: Flags, max_mem: i64) -> Result<Compiled> {
+    let translated = translate(text, flags.has(Flags::MULTILINE));
+    let regex = Regex::new(
+        translated.as_deref().unwrap_or(text),
+        &flags.options(max_mem),
+    )
+    .map_err(Error::Syntax)?;
+
+    let mut names = HashSet::new();
+    if !regex.names.iter().all(|(name, _)| names.insert(name)) {
+        return Err(Error::Syntax(b"duplicate capture group name".to_vec()));
+    }
+    Ok(Compiled::new(regex, source))
+}
+
 pub fn construct<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
     let env = call.env;
     let args = &call.args[..call.count.min(call.args.len())];
@@ -138,20 +155,29 @@ pub fn construct<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
     } else {
         max_mem
     };
-    let translated = translate(&pattern.text, flags.has(Flags::MULTILINE));
-    let regex = Regex::new(
-        translated.as_deref().unwrap_or(&pattern.text),
-        &flags.options(max_mem),
-    )
-    .map_err(Error::Syntax)?;
 
-    let mut names = HashSet::new();
-    if !regex.names.iter().all(|(name, _)| names.insert(name)) {
-        return Err(Error::Syntax(b"duplicate capture group name".to_vec()));
-    }
+    // the g, y, and d flags do not change the compiled pattern
+    const COMPILED: u8 = Flags::IGNORE_CASE.0 | Flags::MULTILINE.0 | Flags::DOT_ALL.0;
+    let (compiled, program_memory) = match pattern.text {
+        Text::Compiled(compiled, original)
+            if max_mem == pattern.max_mem && (original.0 ^ flags.0) & COMPILED == 0 =>
+        {
+            (compiled, 0)
+        }
+        text => {
+            let compiled = match &text {
+                Text::New(text) => compile(text, escape_source(text), flags, max_mem)?,
+                // not the translated pattern: it includes the m flag of the original
+                Text::Compiled(original, _) => {
+                    compile(&original.source, original.source.clone(), flags, max_mem)?
+                }
+            };
+            let program_memory = compiled.program_memory;
+            (Rc::new(compiled), program_memory)
+        }
+    };
 
-    let native = Re2::new(regex, pattern.source, flags, max_mem);
-    let program_memory = native.program_memory;
+    let native = Re2::new(compiled, flags, max_mem);
     env.wrap(call.this, native, &call.data.re2_objects)?;
     if program_memory > 0 {
         env.adjust_external_memory(program_memory);

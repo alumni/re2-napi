@@ -13,6 +13,8 @@ pub use construct::read_max_mem;
 
 use std::cell::Cell;
 use std::ffi::c_void;
+use std::ops::Deref;
+use std::rc::Rc;
 
 use crate::callback;
 use crate::engine::{Regex, Span};
@@ -28,16 +30,12 @@ use crate::text::Subject;
 /// JavaScript that runs inside a method can call other methods of the same object, so all state
 /// is in cells and nobody holds a mutable reference.
 pub struct Re2 {
-    pub regex: Regex,
-    /// The `source` property.
-    pub source: Vec<u8>,
+    pub regex: Rc<Compiled>,
     pub flags: Flags,
     pub last_index: Cell<usize>,
     groups_maker: Cell<Option<Reference>>,
     /// The `maxMem` option; 0 stands for the default.
     pub max_mem: i64,
-    pub text_memory: TextMemory,
-    program_memory: i64,
 }
 
 const MAX_TEXT: usize = 64 * 1024;
@@ -75,29 +73,57 @@ impl TextMemory {
     }
 }
 
-impl Re2 {
-    fn new(regex: Regex, source: Vec<u8>, flags: Flags, max_mem: i64) -> Self {
+/// A compiled pattern. Copies of an object share it: RE2 is immutable, apart from its own cache.
+/// All that grows with the pattern is here, because the engine is not told about the copies.
+pub struct Compiled {
+    regex: Regex,
+    /// The `source` property.
+    pub source: Vec<u8>,
+    /// Of the cache, which is shared too.
+    text_memory: TextMemory,
+    program_memory: i64,
+}
+
+impl Compiled {
+    fn new(regex: Regex, source: Vec<u8>) -> Self {
         let size = regex.program_size();
         let program_memory = if size < LARGE_PROGRAM {
             0
         } else {
             (size.min(MAX_PROGRAM) * MEMORY_PER_INSTRUCTION) as i64
         };
-        Re2 {
+        Compiled {
             regex,
             source,
+            text_memory: TextMemory::default(),
+            program_memory,
+        }
+    }
+}
+
+impl Deref for Compiled {
+    type Target = Regex;
+
+    #[inline]
+    fn deref(&self) -> &Regex {
+        &self.regex
+    }
+}
+
+impl Re2 {
+    fn new(regex: Rc<Compiled>, flags: Flags, max_mem: i64) -> Self {
+        Re2 {
+            regex,
             flags,
             last_index: Cell::new(0),
             groups_maker: Cell::new(None),
             max_mem,
-            text_memory: TextMemory::default(),
-            program_memory,
         }
     }
 
     #[inline]
     fn report_text(&self, env: Env<'_>, size: usize) {
-        self.text_memory.report(env, size);
+        self.regex.text_memory.report(env, size);
     }
 
     #[inline]
@@ -124,9 +150,12 @@ impl Wrapped for Re2 {
         if let Some(reference) = self.groups_maker.get() {
             env.release(reference);
         }
-        self.text_memory.release(env);
-        if self.program_memory > 0 {
-            env.adjust_external_memory(-self.program_memory);
+        // the last object of a pattern
+        if let Some(compiled) = Rc::into_inner(self.regex) {
+            compiled.text_memory.release(env);
+            if compiled.program_memory > 0 {
+                env.adjust_external_memory(-compiled.program_memory);
+            }
         }
     }
 }

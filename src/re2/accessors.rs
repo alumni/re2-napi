@@ -26,13 +26,13 @@ pub fn find_receiver<'a, T: Wrapped>(
 
 pub fn to_string<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
     let re2 = receiver(call)?;
-    let text = [b"/", &re2.source[..], b"/", &re2.flags.letters()].concat();
+    let text = [b"/", &re2.regex.source[..], b"/", &re2.flags.letters()].concat();
     call.env.string(&text)
 }
 
 pub fn get_source<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
     match find_receiver(call, &call.data.re2_objects)? {
-        Some(re2) => call.env.string(&re2.source),
+        Some(re2) => call.env.string(&re2.regex.source),
         None => call.env.string(b"(?:)"),
     }
 }

@@ -84,7 +84,9 @@ impl<'b> Input<'b> {
     /// # Safety
     /// The caller must not run JavaScript while it uses the input, unless it calls
     /// [`Input::detach`] first.
-    #[inline]
+    // As a call it returns the input through the stack, in pieces that the CPU has to wait for: that
+    // makes `test()` on a short string up to a third slower.
+    #[inline(always)]
     pub unsafe fn read<'a>(
         env: Env<'a>,
         data: &EnvData,
