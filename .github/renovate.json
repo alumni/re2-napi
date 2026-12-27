@@ -2,8 +2,8 @@
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
     "extends": [
         "config:recommended",
-        "helpers:pinGitHubActionDigestsToSemver",
-        "security:minimumReleaseAgeNpm"
+        "group:allNonMajor",
+        "helpers:pinGitHubActionDigestsToSemver"
     ],
     "schedule": ["* 0-7 * * 1"],
     "lockFileMaintenance": {
@@ -15,6 +15,11 @@
         "separateMajorMinor": false
     },
     "packageRules": [
+        {
+            "matchDatasources": ["npm"],
+            "matchUpdateTypes": ["major", "minor", "patch"],
+            "minimumReleaseAge": "3 days"
+        },
         {
             "description": "RE2 names its releases by date: 2026-12-08",
             "matchManagers": ["git-submodules"],
@@ -30,6 +35,7 @@
         {
             "description": "These three must have the same version",
             "matchPackageNames": ["emnapi", "@emnapi/**"],
+            "matchUpdateTypes": ["major"],
             "groupName": "emnapi"
         },
         {
@@ -37,14 +43,6 @@
             "matchManagers": ["github-actions"],
             "matchPackageNames": ["node", "actions/node-versions"],
             "enabled": false
-        },
-        {
-            "description": "Tools for development: one pull request for all small updates",
-            "matchManagers": ["npm"],
-            "matchDepTypes": ["devDependencies"],
-            "matchUpdateTypes": ["minor", "patch"],
-            "matchPackageNames": ["!re2", "!emnapi", "!@emnapi/**"],
-            "groupName": "development tools"
         }
     ]
 }

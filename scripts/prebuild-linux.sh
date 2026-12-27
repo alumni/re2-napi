@@ -2,7 +2,7 @@
 # Builds artifacts/re2.linux-*.node in a container with old system libraries, so the binary works
 # in old distributions too: glibc 2.28 like Node.js 22, or musl 1.2.
 #
-# Run after `npm ci`: scripts/prebuild-linux.sh gnu|musl [docker|podman]
+# Run after `pnpm ci`: scripts/prebuild-linux.sh gnu|musl [docker|podman]
 set -eu
 
 arch=$(uname -m)

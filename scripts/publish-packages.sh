@@ -9,9 +9,10 @@ cd "$1"
 for file in ./re2-napi-[a-z]*.tgz ./re2-napi-[0-9]*.tgz; do
     id=$(tar -xzOf "$file" package/package.json | node -p '
         const {name, version} = JSON.parse(fs.readFileSync(0, "utf8")); `${name}@${version}`')
-    if [ -n "$(npm view "$id" version 2>/dev/null)" ]; then
+    if [ -n "$(pnpm view "$id" version 2>/dev/null)" ]; then
         echo "$id is on npm already"
     else
-        npm publish "$file"
+        # pnpm looks for a relative path in the root of the repository
+        pnpm publish --no-git-checks "$PWD/$file"
     fi
 done

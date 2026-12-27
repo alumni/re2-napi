@@ -21,26 +21,27 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   submodules: true
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+            - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
               with:
-                  node-version: 26
-            - run: npm ci
-            - run: npm run build
-            - run: npm run verify-build
-            - run: npm test
-            - run: npm run test:multi-env
-            - run: npm run fuzz -- --seconds 30
+                  runtime: node@26
+            - run: pnpm run build
+            - run: pnpm run verify-build
+            - run: pnpm test
+            - run: pnpm run test:multi-env
+            - run: pnpm run fuzz --seconds 30
             - run: cargo test
 
             # the same binary must work in every version of Node.js
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+            - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
               with:
-                  node-version: 24
-            - run: npm test
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+                  runtime: node@24
+                  install: false
+            - run: pnpm test
+            - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
               with:
-                  node-version: 22
-            - run: npm test
+                  runtime: node@22
+                  install: false
+            - run: pnpm test
 
     bun:
         runs-on: ubuntu-latest
@@ -48,15 +49,14 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   submodules: true
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+            - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
               with:
-                  node-version: 26
+                  runtime: node@26
             - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
               with:
                   bun-version: 1.5.0
-            - run: npm ci
-            - run: npm run build
-            - run: npm run test:bun
+            - run: pnpm run build
+            - run: pnpm run test:bun
 
     wasm:
         runs-on: ubuntu-latest
@@ -64,19 +64,19 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   submodules: true
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+            - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
               with:
-                  node-version: 26
-            - run: npm ci
-            - run: npm run build:wasm
-            - run: npm run test:wasm
-            - run: npm run fuzz -- --seconds 30
+                  runtime: node@26
+            - run: pnpm run build:wasm
+            - run: pnpm run test:wasm
+            - run: pnpm run fuzz --seconds 30
               env:
                   NAPI_RS_FORCE_WASI: 1
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+            - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
               with:
-                  node-version: 22
-            - run: npm run test:wasm
+                  runtime: node@22
+                  install: false
+            - run: pnpm run test:wasm
 
     lint:
         runs-on: ubuntu-latest
@@ -84,13 +84,14 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   submodules: true
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+            - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
               with:
-                  node-version: 26
-            - run: npm ci --ignore-scripts
+                  runtime: node@26
+                  install: false
+            - run: pnpm ci --ignore-scripts
             - run: rustup component add clippy rustfmt
-            - run: npm run lint
-            - run: npm run ts-check
+            - run: pnpm run lint
+            - run: pnpm run ts-check
             - name: Check the oldest supported Rust
               run: |
                   rustup toolchain install 1.88 --profile minimal

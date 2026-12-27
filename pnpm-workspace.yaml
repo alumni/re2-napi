@@ -1,0 +1,13 @@
+allowBuilds:
+    re2: true
+
+# 3 days, like in .github/renovate.json
+minimumReleaseAge: 4320
+# remove after 2026-12-30
+minimumReleaseAgeExclude:
+    - '@emnapi/core@2.0.0-rc.2'
+    - '@emnapi/runtime@2.0.0-rc.2'
+    - '@emnapi/wasi-threads@2.3.1'
+    - emnapi@2.0.0-rc.2
+    - install-artifact-from-github@1.8.2
+    - re2@1.28.0

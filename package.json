@@ -81,7 +81,5 @@
         "access": "public",
         "registry": "https://registry.npmjs.org/"
     },
-    "allowScripts": {
-        "re2@1.28.0": true
-    }
+    "packageManager": "pnpm@12.30.1"
 }

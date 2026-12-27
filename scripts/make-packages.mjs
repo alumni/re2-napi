@@ -68,16 +68,12 @@ if (systems.length !== config.targets.length) {
 }
 const optionalDependencies = {};
 const pack = (directory) =>
-    // the shell is for Windows, where npm is a .cmd file
-    execFileSync(
-        'npm',
-        ['pack', '--loglevel=error', '--pack-destination', output],
-        {
-            cwd: directory,
-            stdio: ['ignore', 'ignore', 'inherit'],
-            shell: process.platform === 'win32',
-        },
-    );
+    // the shell is for Windows, where pnpm can be a .cmd file
+    execFileSync('pnpm', ['pack', '--pack-destination', output], {
+        cwd: directory,
+        stdio: ['ignore', 'ignore', 'inherit'],
+        shell: process.platform === 'win32',
+    });
 
 let isBroken = false;
 for (const system of systems) {
