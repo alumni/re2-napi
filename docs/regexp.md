@@ -2,8 +2,8 @@
 
 `RE2` has the API of `RegExp`, but another engine, [RE2](https://github.com/google/re2). RE2 finds a
 match in linear time because it leaves out what needs backtracking. Most code needs only another
-constructor: replace `new RegExp(` with `new RE2(`, and `/a/g` with `new RE2(/a/g)`. This page has what
-to check before that.
+constructor: replace `new RegExp(` with `new RE2(`, and `/a/g` with `new RE2(/a/g)`. This page has
+what to check before that.
 
 ## Patterns that fail
 
@@ -65,8 +65,8 @@ finds them.
 ## Time to find all matches
 
 RE2 searches for one match in linear time. `replace()`, `split()`, `matchAll()`, and other calls or
-loops that find all matches start a search after each match. Some patterns make each of these searches
-read the rest of the text, so twice the text takes four times as long:
+loops that find all matches start a search after each match. Some patterns make each of these
+searches read the rest of the text, so twice the text takes four times as long:
 
 ```js
 // looks for a later character that is not a letter, before it takes a single letter

@@ -4,14 +4,14 @@
 for speed.
 
 - Create an `RE2` object once and use it again: `new RE2()` takes a few microseconds.
-- If you need only the positions of all matches, use [`offsets()`](api.md#offsets): on a long text it
-  is 3.3x as fast as a loop over `exec()`, and 10x on a `Buffer`.
+- If you need only the positions of all matches, use [`offsets()`](api.md#offsets): on a long text
+  it is 3.3x as fast as a loop over `exec()`, and 10x on a `Buffer`.
 - To match many patterns, use [`RE2.Set`](api.md#re2set).
 
 All results here are from 27 December 2026, on an AMD Ryzen 7 7840HS with Linux and Node.js 26.15.1,
-with the `performance` power profile. Short calls differ by up to 25% between copies and builds of the
-same code, so all numbers are medians of eight, and a difference of less than 10% means little. See
-[Benchmarks](../bench/README.md) to run the comparison with `node-re2` yourself.
+with the `performance` power profile. Short calls differ by up to 25% between copies and builds of
+the same code, so all numbers are medians of eight, and a difference of less than 10% means little.
+See [Benchmarks](../bench/README.md) to run the comparison with `node-re2` yourself.
 
 ## Compared with `RegExp`
 
@@ -27,8 +27,8 @@ The short strings have about 50 characters, and each call gets another one:
 
 ## Compared with `node-re2`
 
-These are single calls, on a short string unless the row says otherwise. Only the time of `RE2.Set` is
-for 200 calls:
+These are single calls, on a short string unless the row says otherwise. Only the time of `RE2.Set`
+is for 200 calls:
 
 | Call                              | node-re2 1.28.0 | re2-napi | Speed |
 | --------------------------------- | --------------: | -------: | ----: |
@@ -72,6 +72,6 @@ It is slower than the native one:
 - Calls on short strings take 3 to 10 times as long, and reading `lastIndex` or `source` 12 to 13
   times.
 - `new RE2()` takes almost twice as long.
-- Long texts take up to 9 times as long, but only 1.5 times with `offsets()`. `RE2.Set` takes up to 8
-  times as long.
+- Long texts take up to 9 times as long, but only 1.5 times with `offsets()`. `RE2.Set` takes up to
+  8 times as long.
 - `test()` on a `Buffer` takes 13 times as long, and `exec()` 3 times.

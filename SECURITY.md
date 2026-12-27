@@ -39,8 +39,8 @@ These are not:
   long pattern with many Unicode classes can take hundreds of megabytes before RE2 rejects it. Limit
   the length of patterns that you do not trust.
 - Failures that need your own code to change built-in prototypes, or to detach or resize the input
-  during a call. They are bugs, so please open an [issue](https://github.com/alumni/re2-napi/issues).
+  during a call. They are bugs, so please open an
+  [issue](https://github.com/alumni/re2-napi/issues).
 
-For a vulnerability in RE2 itself, see
-[its policy](https://github.com/google/re2/security/policy). If it affects this package, please
-report it here too, so that there is a release with the fix.
+For a vulnerability in RE2 itself, see [its policy](https://github.com/google/re2/security/policy).
+If it affects this package, please report it here too, so that there is a release with the fix.

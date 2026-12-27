@@ -34,8 +34,8 @@ pnpm test
 `csrc/`. RE2 and Abseil are submodules in `vendor/`, and `build.rs` compiles them.
 
 `wasm/index.js` loads the WebAssembly build with [emnapi](https://github.com/toyobayashi/emnapi),
-which implements Node-API in JavaScript. Set `NAPI_RS_FORCE_WASI=1` to use it where there is a native
-binary too.
+which implements Node-API in JavaScript. Set `NAPI_RS_FORCE_WASI=1` to use it where there is a
+native binary too.
 
 ## Release
 

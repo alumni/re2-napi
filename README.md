@@ -11,14 +11,14 @@ const text = 'a'.repeat(28) + '!';
 new RE2('(a+)+$').test(text); // takes about 0.02 milliseconds
 ```
 
-This is the time for one search. To find [all matches](docs/regexp.md#time-to-find-all-matches), some
-patterns need quadratic time.
+This is the time for one search. To find [all matches](docs/regexp.md#time-to-find-all-matches),
+some patterns need quadratic time.
 
 It is a drop-in replacement for [node-re2](docs/node-re2.md), and also for `RegExp`, except for
 [what RE2 does differently](docs/regexp.md).
 
-It is written in Rust with [Node-API](https://nodejs.org/api/n-api.html), so one binary works in every
-version of Node.js from 22.14 on, and in Bun.
+It is written in Rust with [Node-API](https://nodejs.org/api/n-api.html), so one binary works in
+every version of Node.js from 22.14 on, and in Bun.
 
 ## Use
 
@@ -63,12 +63,11 @@ are in optional dependencies, so do not leave those out. There is one for each o
 
 On any other processor, npm installs a WebAssembly build instead: 0.3 MB, and its runtime
 [emnapi](https://github.com/toyobayashi/emnapi), 1.3 MB unpacked. It gives the same results, but it
-is [slower](docs/performance.md#the-webassembly-build), and it keeps the memory that the longest text
-needed.
+is [slower](docs/performance.md#the-webassembly-build), and it keeps the memory that the longest
+text needed.
 
 On x64 and arm64, npm cannot tell that it is needed, for example on FreeBSD. Ask for it with
-`cpu=wasm32` in the `.npmrc` of your project, or once with
-`npm install --cpu=wasm32 re2-napi`.
+`cpu=wasm32` in the `.npmrc` of your project, or once with `npm install --cpu=wasm32 re2-napi`.
 
 In this build, each worker thread has its own `RE2.unicodeWarningLevel`. It can crash a program that
 embeds Node.js and ends one of several environments in the same V8 isolate. Worker threads are fine.
@@ -78,8 +77,8 @@ For full speed, build the addon from source, and install its directory: `npm ins
 ## Performance
 
 `RegExp` is faster for most calls, so use this package where a pattern or a text can be hostile, not
-for speed. The WebAssembly build is slower than the native one: most calls take 2 to 9 times as long.
-See [Performance](docs/performance.md) for results and advice.
+for speed. The WebAssembly build is slower than the native one: most calls take 2 to 9 times as
+long. See [Performance](docs/performance.md) for results and advice.
 
 ## Development
 
@@ -87,9 +86,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-BSD 3-Clause, the license of [node-re2](https://github.com/uhop/node-re2). This is a port of node-re2
-by Eugene Lazutkin and its contributors: the tests, the types, and most of the benchmarks come from
-there.
+BSD 3-Clause, the license of [node-re2](https://github.com/uhop/node-re2). This is a port of
+node-re2 by Eugene Lazutkin and its contributors: the tests, the types, and most of the benchmarks
+come from there.
 
 RE2 has a BSD license too, and Abseil has the Apache License 2.0. `THIRD-PARTY-LICENSES.md` has the
 licenses of these two, and of everything else in the binaries.

@@ -24,13 +24,13 @@ String(new RE2(/b+/gi)); // '/b+/giu'
 String(new RE2(/b+/gi, 'm')); // '/b+/mu'
 ```
 
-`new RE2(pattern, flags, options)` takes a string, a `RegExp`, another `RE2`, or [binary data](#binary-input)
-in UTF-8 as the pattern. A number counts as a string. Flags in the second argument replace those of
-the pattern, unless they are `undefined`. `new` is optional.
+`new RE2(pattern, flags, options)` takes a string, a `RegExp`, another `RE2`, or
+[binary data](#binary-input) in UTF-8 as the pattern. A number counts as a string. Flags in the
+second argument replace those of the pattern, unless they are `undefined`. `new` is optional.
 
 The only option is `maxMem`, the largest amount of memory for the compiled pattern, in bytes. It is
-8 MiB by default. A pattern that repeats a large class many times, such as `\p{L}{2,100}`, needs more.
-A copy of an `RE2` object keeps it.
+8 MiB by default. A pattern that repeats a large class many times, such as `\p{L}{2,100}`, needs
+more. A copy of an `RE2` object keeps it.
 
 It throws a `SyntaxError` for a pattern that RE2 does not support, so compile patterns once, when
 your program starts. Compiling costs much more than matching.
@@ -47,11 +47,11 @@ your program starts. Compiling costs much more than matching.
 
 ## Properties
 
-`source`, `flags`, `lastIndex`, and the properties in the table above are those of `RegExp`. There are
-two more:
+`source`, `flags`, `lastIndex`, and the properties in the table above are those of `RegExp`. There
+are two more:
 
-- `groupNames` has the name of each group by its number, with `''` for the whole match and for groups
-  without a name.
+- `groupNames` has the name of each group by its number, with `''` for the whole match and for
+  groups without a name.
 - `internalSource` is the pattern that RE2 gets, after the translation from the syntax of `RegExp`.
 
 ```js
@@ -123,9 +123,9 @@ The offsets are 32-bit, so an input of 2 GiB or more throws a `RangeError`.
 
 ## Binary input
 
-All methods of an `RE2` object, and of `RE2.Set`, also take UTF-8 text in a `Buffer`, any other typed
-array, a `DataView`, an `ArrayBuffer`, or a `SharedArrayBuffer`. This saves the conversion of data
-from a file or the network to a string.
+All methods of an `RE2` object, and of `RE2.Set`, also take UTF-8 text in a `Buffer`, any other
+typed array, a `DataView`, an `ArrayBuffer`, or a `SharedArrayBuffer`. This saves the conversion of
+data from a file or the network to a string.
 
 - The parts of the text in a result are `Buffer` objects.
 - `index`, `indices`, `lastIndex`, `search()`, and `offsets()` count bytes, not UTF-16 code units.
@@ -172,9 +172,8 @@ routes.test('/users'); // true
 use an `RE2` object with the pattern that matched for those.
 
 `new RE2.Set(patterns, flags, options)` takes any iterable of patterns, each like the pattern of
-`new RE2()`. You can leave out `flags` or `options`. Without `flags`, it uses those of the `RegExp` and
-`RE2` objects in the list, which must have the same `i`, `m`, `s`, and `u`
-flags.
+`new RE2()`. You can leave out `flags` or `options`. Without `flags`, it uses those of the `RegExp`
+and `RE2` objects in the list, which must have the same `i`, `m`, `s`, and `u` flags.
 
 | Option   | Default        | Meaning                                                                 |
 | -------- | -------------- | ----------------------------------------------------------------------- |
@@ -200,8 +199,9 @@ new RE2.Set(['a', 'b']).sources; // ['a', 'b']
 - `RE2.getUtf16Length(data)` returns the length that UTF-8 data has as a string, or -1 if it is not
   binary.
 - `RE2.unicodeWarningLevel` tells what happens when a pattern has no `u` flag, which `RE2` adds
-  silently by default. The values are `'nothing'`, `'warnOnce'`, `'warn'`, and `'throw'`. It applies to
-  the whole process, worker threads included, but in the WebAssembly build only to the current thread.
+  silently by default. The values are `'nothing'`, `'warnOnce'`, `'warn'`, and `'throw'`. It applies
+  to the whole process, worker threads included, but in the WebAssembly build only to the current
+  thread.
 
 ```js
 RE2.escape('1.5 €'); // '\\x31\\.5\\x20€'
@@ -212,5 +212,5 @@ RE2.getUtf16Length(Buffer.from('é')); // 1
 
 ## TypeScript
 
-The package has its own types. The type `RE2` extends `RegExp`, so TypeScript accepts an `RE2` object
-where a function wants a `RegExp`. At run time `instanceof RegExp` is `false`.
+The package has its own types. The type `RE2` extends `RegExp`, so TypeScript accepts an `RE2`
+object where a function wants a `RegExp`. At run time `instanceof RegExp` is `false`.
