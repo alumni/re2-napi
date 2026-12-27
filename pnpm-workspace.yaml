@@ -11,3 +11,6 @@ minimumReleaseAgeExclude:
     - emnapi@2.0.0-rc.2
     - install-artifact-from-github@1.8.2
     - re2@1.28.0
+permissions:
+  nano-benchmark:
+    skills: false
