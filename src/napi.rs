@@ -761,11 +761,13 @@ impl Hasher for AddressHasher {
     }
 }
 
+const MAX_ARGS: usize = 3;
+
 /// The arguments of a callback. Missing ones are `undefined`.
 pub struct Call<'a, D: 'static> {
     pub env: Env<'a>,
     pub this: Value<'a>,
-    pub args: [Value<'a>; 3],
+    pub args: [Value<'a>; MAX_ARGS],
     /// The number of arguments passed, which can exceed the size of `args`.
     pub count: usize,
     pub data: &'a D,
@@ -795,31 +797,27 @@ pub unsafe fn run_callback<D: 'static>(
     // SAFETY: guaranteed by the caller.
     let env = unsafe { Env::from_raw(raw_env) };
     let outcome = catch_unwind(AssertUnwindSafe(|| {
-        let mut args = [Value::new(ptr::null_mut()); 3];
-        let mut count = args.len();
-        let mut this = ptr::null_mut();
-        let mut data = ptr::null_mut();
-        // SAFETY: the array holds as many values as `count` says.
-        env.check(unsafe {
-            sys::napi_get_cb_info(
+        // Node-API writes into the call itself. It writes the arguments one by one, so the CPU has to
+        // wait before it can copy two of them at once.
+        let mut call = MaybeUninit::<Call<'_, D>>::uninit();
+        let fields = call.as_mut_ptr();
+        // SAFETY: `args` holds as many values as `count` says, `Value` and `&D` are pointers, and
+        // `data` points to a `D`, as the caller guarantees. All fields are set if there is no error.
+        let call = unsafe {
+            (&raw mut (*fields).env).write(env);
+            (&raw mut (*fields).info).write(info);
+            (&raw mut (*fields).count).write(MAX_ARGS);
+            env.check(sys::napi_get_cb_info(
                 raw_env,
                 info,
-                &mut count,
-                args.as_mut_ptr().cast(),
-                &mut this,
-                &mut data,
-            )
-        })?;
-        body(&Call {
-            env,
-            this: Value::new(this),
-            args,
-            count,
-            // SAFETY: guaranteed by the caller.
-            data: unsafe { &*data.cast::<D>() },
-            info,
-        })
-        .map(|value| value.raw)
+                &raw mut (*fields).count,
+                (&raw mut (*fields).args).cast(),
+                (&raw mut (*fields).this).cast(),
+                (&raw mut (*fields).data).cast(),
+            ))?;
+            call.assume_init_ref()
+        };
+        body(call).map(|value| value.raw)
     }));
     match outcome {
         Ok(Ok(value)) => value,
