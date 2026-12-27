@@ -25,7 +25,7 @@ pnpm test
 | `pnpm run test:rust`      | Runs the unit tests in Rust                                     |
 | `pnpm run fuzz`           | Compares results with node-re2 on random patterns and texts     |
 | `pnpm run bench`          | Compares the speed with node-re2                                |
-| `pnpm run lint`           | Runs Prettier, rustfmt, and Clippy                              |
+| `pnpm run lint`           | Runs Oxfmt, rustfmt, and Clippy                                 |
 | `pnpm run gen-unicode`    | Generates `src/unicode_properties.rs` from the Unicode database |
 
 ## Structure

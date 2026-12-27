@@ -1,7 +1,10 @@
 /// <reference types="node" />
 
 type RE2BinaryInput =
-    Buffer | ArrayBufferView | ArrayBuffer | SharedArrayBuffer;
+    | Buffer
+    | ArrayBufferView
+    | ArrayBuffer
+    | SharedArrayBuffer;
 
 interface RE2BufferExecArray<T extends RE2BinaryInput = Buffer> {
     index: number;
