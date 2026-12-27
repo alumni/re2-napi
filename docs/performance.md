@@ -27,6 +27,9 @@ The short strings have about 50 characters, and each call gets another one:
 
 ## Compared with `node-re2`
 
+These are single calls, on a short string unless the row says otherwise. Only the time of `RE2.Set` is
+for 200 calls:
+
 | Call                              | node-re2 1.28.0 | re2-napi | Speed |
 | --------------------------------- | --------------: | -------: | ----: |
 | `test()`, the same string again   |          104 ns |   101 ns | 1.02x |
@@ -44,19 +47,19 @@ The short strings have about 50 characters, and each call gets another one:
 | `split()`                         |         1.33 µs |  1.00 µs |  1.3x |
 | `new RE2()`                       |         3.68 µs |  3.60 µs | 1.02x |
 | `lastIndex`                       |           64 ns |    79 ns | 0.81x |
-| `offsets()`, 3 matches            |         1.06 µs |  1.14 µs | 0.93x |
+| `offsets()`, 3 matches            |         1.00 µs |  1.08 µs | 0.93x |
 | `RE2.Set`, 10,000 patterns        |           53 µs |    51 µs | 1.04x |
 
 These find all 6,000 matches in a text of 120 KB:
 
 | Call                              | node-re2 1.28.0 | re2-napi | Speed |
 | --------------------------------- | --------------: | -------: | ----: |
-| `offsets()`                       |         0.56 ms |  0.49 ms |  1.2x |
-| `offsets()` on a `Buffer`         |         0.57 ms |  0.49 ms |  1.2x |
-| `matchAll()`                      |         3.84 ms |  1.70 ms |  2.3x |
-| `matchAll()` on a `Buffer`        |         7.14 ms |  4.66 ms |  1.5x |
-| `exec()` in a loop                |         3.67 ms |  1.61 ms |  2.3x |
-| `exec()` in a loop, on a `Buffer` |         7.14 ms |  5.07 ms |  1.4x |
+| `offsets()`                       |         0.56 ms |  0.49 ms |  1.1x |
+| `offsets()` on a `Buffer`         |         0.55 ms |  0.48 ms |  1.2x |
+| `matchAll()`                      |         3.85 ms |  1.75 ms |  2.2x |
+| `matchAll()` on a `Buffer`        |         7.05 ms |  4.51 ms |  1.6x |
+| `exec()` in a loop                |         3.65 ms |  1.63 ms |  2.2x |
+| `exec()` in a loop, on a `Buffer` |         6.97 ms |  5.00 ms |  1.4x |
 
 Matching with hundreds or thousands of `RE2` objects, one after the other, can be slower than in
 `node-re2`: 0.7x - 0.8x. A call through Node-API has a fixed cost that direct access to V8 does not
