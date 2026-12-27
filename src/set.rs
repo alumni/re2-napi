@@ -12,7 +12,7 @@ use crate::napi::{
     Call, Env, Error, ILLEGAL_INVOCATION, Kind, Result, Value, Wrapped, accessor, method,
 };
 use crate::pattern::{escape_source, translate};
-use crate::re2::find_receiver;
+use crate::re2::{TextMemory, find_receiver, read_max_mem};
 use crate::warning::warn;
 
 pub struct Re2Set {
@@ -23,10 +23,15 @@ pub struct Re2Set {
     flags: Vec<u8>,
     anchor: Anchor,
     max_mem: i64,
+    text_memory: TextMemory,
+    pattern_memory: i64,
 }
 
 impl Wrapped for Re2Set {
-    fn release(self, _env: Env<'_>) {}
+    fn release(self, env: Env<'_>) {
+        self.text_memory.release(env);
+        env.adjust_external_memory(-self.pattern_memory);
+    }
 }
 
 const NOT_ITERABLE: Error = Error::Type("Expected an iterable of patterns as the 1st argument.");
@@ -37,14 +42,12 @@ const BAD_PATTERN: Error = Error::Type(
 const BAD_MAX_MEM: Error =
     Error::Type("Invalid maxMem option for RE2.Set: must be a positive integer.");
 
-const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
+/// The many compiled patterns of a set outweigh its cache.
+const MAX_PATTERNS_SIZE: usize = 1024 * 1024;
+const MEMORY_PER_PATTERN_BYTE: usize = 32;
 
 fn is_object(env: Env<'_>, value: Value<'_>) -> Result<bool> {
     Ok(matches!(env.kind(value)?, Kind::Object | Kind::Function))
-}
-
-fn is_nullish(env: Env<'_>, value: Value<'_>) -> Result<bool> {
-    Ok(matches!(env.kind(value)?, Kind::Undefined | Kind::Null))
 }
 
 fn read_flags(call: &Call<'_, EnvData>, value: Value<'_>) -> Result<Flags> {
@@ -75,26 +78,6 @@ fn read_anchor<'a>(env: Env<'a>, options: Value<'a>) -> Result<Anchor> {
             _ => Err(INVALID),
         },
         _ => Err(INVALID),
-    }
-}
-
-/// Reads the `maxMem` option; 0 stands for the default.
-fn read_max_mem<'a>(env: Env<'a>, options: Value<'a>) -> Result<i64> {
-    if !is_object(env, options)? {
-        return Ok(0);
-    }
-    let value = env.get(options, c"maxMem")?;
-    if is_nullish(env, value)? {
-        return Ok(0);
-    }
-    if env.kind(value)? != Kind::Number {
-        return Err(BAD_MAX_MEM);
-    }
-    let number = env.as_number(value)?;
-    if (1.0..=MAX_SAFE_INTEGER).contains(&number) && number.fract() == 0.0 {
-        Ok(number as i64)
-    } else {
-        Err(BAD_MAX_MEM)
     }
 }
 
@@ -159,7 +142,10 @@ fn construct<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
         None => None,
     };
     let (anchor, max_mem) = match options_arg {
-        Some(options) => (read_anchor(env, options)?, read_max_mem(env, options)?),
+        Some(options) => (
+            read_anchor(env, options)?,
+            read_max_mem(env, options, BAD_MAX_MEM)?,
+        ),
         None => (Anchor::Unanchored, 0),
     };
 
@@ -195,6 +181,7 @@ fn construct<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
 
     let mut set = RegexSet::new(&flags.options(max_mem), anchor);
     let mut sources = Vec::with_capacity(count as usize);
+    let mut patterns_size = 0;
     for index in 0..count {
         let (text, source) = env.scoped(|env| read_pattern(call, env.element(list, index)?))?;
         let translated = translate(&text, flags.has(Flags::MULTILINE));
@@ -206,13 +193,17 @@ fn construct<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
                     error
                 })
             })?;
+        patterns_size += translated.as_ref().unwrap_or(&text).len();
         sources.push(source);
     }
     if !set.compile() {
         return Err(Error::Generic(b"RE2.Set could not be compiled.".to_vec()));
     }
 
+    let pattern_memory = (patterns_size.min(MAX_PATTERNS_SIZE) * MEMORY_PER_PATTERN_BYTE) as i64;
     let native = Re2Set {
+        text_memory: TextMemory::default(),
+        pattern_memory,
         set,
         combined_source: if sources.is_empty() {
             b"(?:)".to_vec()
@@ -229,6 +220,7 @@ fn construct<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
         },
     };
     env.wrap(call.this, native, &call.data.set_objects)?;
+    env.adjust_external_memory(pattern_memory);
     Ok(call.this)
 }
 
@@ -254,6 +246,7 @@ fn test<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
     let mut buffer = TextBuffer::new();
     // SAFETY: no JavaScript runs while the input is in use.
     let input = unsafe { Input::read(env, call.data, call.args[0], &Cell::new(0), &mut buffer) }?;
+    set.text_memory.report(env, input.subject().bytes.len());
     let found = set.set.is_match(input.subject().bytes);
     env.boolean(found.map_err(match_error)?)
 }
@@ -265,6 +258,7 @@ fn r#match<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
     let mut buffer = TextBuffer::new();
     // SAFETY: no JavaScript runs while the input is in use.
     let input = unsafe { Input::read(env, call.data, call.args[0], &Cell::new(0), &mut buffer) }?;
+    set.text_memory.report(env, input.subject().bytes.len());
     let found = set
         .set
         .matches(input.subject().bytes)

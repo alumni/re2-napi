@@ -39,6 +39,8 @@ bool re_ok(const re2::RE2 *re) noexcept;
 ReBytes re_error(const re2::RE2 *re) noexcept;
 ReBytes re_pattern(const re2::RE2 *re) noexcept;
 int re_group_count(const re2::RE2 *re) noexcept;
+// the number of instructions of the compiled pattern
+int re_program_size(const re2::RE2 *re) noexcept;
 // in the order of group indices
 void re_group_names(const re2::RE2 *re, ReNameVisitor visit, void *context) noexcept;
 // anchor: 0 unanchored, 1 start, 2 both

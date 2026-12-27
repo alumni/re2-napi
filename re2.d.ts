@@ -85,6 +85,11 @@ interface RE2 extends RegExp {
     split(str: RE2BinaryInput, limit?: number): Buffer[];
 }
 
+interface RE2Options {
+    /** The largest amount of memory for the compiled pattern, in bytes. */
+    maxMem?: number;
+}
+
 interface RE2SetOptions {
     anchor?: 'unanchored' | 'start' | 'both';
     maxMem?: number;
@@ -118,13 +123,16 @@ interface RE2SetConstructor {
 }
 
 interface RE2Constructor extends RegExpConstructor {
-    new (pattern: RE2BinaryInput | RegExp | RE2 | string): RE2;
     new (
-        pattern: RE2BinaryInput | string,
+        pattern: RE2BinaryInput | RegExp | RE2 | string,
         flags?: string | RE2BinaryInput,
+        options?: RE2Options,
     ): RE2;
-    (pattern: RE2BinaryInput | RegExp | RE2 | string): RE2;
-    (pattern: RE2BinaryInput | string, flags?: string | RE2BinaryInput): RE2;
+    (
+        pattern: RE2BinaryInput | RegExp | RE2 | string,
+        flags?: string | RE2BinaryInput,
+        options?: RE2Options,
+    ): RE2;
     readonly prototype: RE2;
 
     unicodeWarningLevel: 'nothing' | 'warnOnce' | 'warn' | 'throw';

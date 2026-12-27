@@ -24,9 +24,13 @@ String(new RE2(/b+/gi)); // '/b+/giu'
 String(new RE2(/b+/gi, 'm')); // '/b+/mu'
 ```
 
-`new RE2(pattern, flags)` takes a string, a `RegExp`, another `RE2`, or [binary data](#binary-input)
+`new RE2(pattern, flags, options)` takes a string, a `RegExp`, another `RE2`, or [binary data](#binary-input)
 in UTF-8 as the pattern. A number counts as a string. Flags in the second argument replace those of
-the pattern. `new` is optional.
+the pattern, unless they are `undefined`. `new` is optional.
+
+The only option is `maxMem`, the largest amount of memory for the compiled pattern, in bytes. It is
+8 MiB by default. A pattern that repeats a large class many times, such as `\p{L}{2,100}`, needs more.
+A copy of an `RE2` object keeps it.
 
 It throws a `SyntaxError` for a pattern that RE2 does not support, so compile patterns once, when
 your program starts. Compiling costs much more than matching.

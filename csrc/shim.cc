@@ -60,6 +60,11 @@ int re_group_count(const re2::RE2 *re) noexcept
     return re->NumberOfCapturingGroups();
 }
 
+int re_program_size(const re2::RE2 *re) noexcept
+{
+    return re->ProgramSize();
+}
+
 void re_group_names(const re2::RE2 *re, ReNameVisitor visit, void *context) noexcept
 {
     for (const auto &group : re->CapturingGroupNames())

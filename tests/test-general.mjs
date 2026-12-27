@@ -1,8 +1,13 @@
 import t from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import test from 'node:test';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { isWasm } from './platform.mjs';
 import { default as RE2 } from '../re2.js';
+
+setFlagsFromString('--expose-gc');
+const gc = runInNewContext('gc');
 
 // utilities
 
@@ -365,4 +370,61 @@ test('test general number as the pattern', () => {
     for (const value of [true, null, undefined, 12n, Symbol('a')]) {
         t.throws(() => new RE2(value), TypeError);
     }
+});
+
+test('general m flag of a copy', () => {
+    const text = 'one\ntwo';
+    const single = new RE2('^\\w+$', 'gu');
+    const multi = new RE2('^\\w+$', 'gmu');
+
+    let re = new RE2(single, 'gmu');
+    t.equal(re.flags, 'gmu');
+    t.equal(re.source, single.source);
+    t.deepEqual(text.match(re), ['one', 'two']);
+
+    re = new RE2(multi, 'gu');
+    t.equal(re.flags, 'gu');
+    t.equal(re.source, multi.source);
+    t.equal(text.match(re), null);
+
+    // the same flags
+    t.equal(text.match(new RE2(single)), null);
+    t.deepEqual(text.match(new RE2(multi)), ['one', 'two']);
+    t.deepEqual(text.match(new RE2(multi, 'gmu')), ['one', 'two']);
+});
+
+test('general i and s flags of a copy', () => {
+    const plain = new RE2('^a.b$', 'u');
+    const both = new RE2('^a.b$', 'isu');
+
+    t.ok(plain.test('a-b'));
+    t.ok(!plain.test('A-b'));
+    t.ok(!plain.test('a\nb'));
+    t.ok(both.test('A\nb'));
+
+    t.ok(new RE2(plain, 'iu').test('A-b'));
+    t.ok(!new RE2(plain, 'iu').test('a\nb'));
+    t.ok(new RE2(plain, 'su').test('a\nb'));
+    t.ok(!new RE2(plain, 'su').test('A-b'));
+
+    t.ok(!new RE2(both, 'su').test('A-b'));
+    t.ok(!new RE2(both, 'iu').test('a\nb'));
+    t.ok(new RE2(both).test('A\nb'));
+    t.ok(new RE2(both, 'gisuy').test('A\nb'));
+});
+
+test('general a copy outlives the original', async () => {
+    setFlagsFromString('--expose_gc');
+    const gc = runInNewContext('gc');
+
+    let re = new RE2('(\\w+)@(\\w+)', 'gu');
+    t.ok(re.test('joe@example'));
+    const copy = new RE2(re);
+    const ref = new WeakRef(re);
+    re = null;
+    await new Promise((resolve) => setImmediate(resolve));
+    gc();
+
+    t.equal(ref.deref(), undefined);
+    t.deepEqual([...copy.exec('ann@test')], ['ann@test', 'ann', 'test']);
 });

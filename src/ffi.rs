@@ -13,6 +13,7 @@ pub struct SetHandle {
 }
 
 #[repr(C)]
+#[derive(Clone, Copy)]
 pub struct Options {
     pub case_sensitive: bool,
     pub one_line: bool,
@@ -46,6 +47,7 @@ unsafe extern "C" {
     pub fn re_error(re: *const Re2Handle) -> Bytes;
     pub fn re_pattern(re: *const Re2Handle) -> Bytes;
     pub fn re_group_count(re: *const Re2Handle) -> c_int;
+    pub fn re_program_size(re: *const Re2Handle) -> c_int;
     pub fn re_group_names(re: *const Re2Handle, visit: NameVisitor, context: *mut c_void);
     pub fn re_match(
         re: *const Re2Handle,

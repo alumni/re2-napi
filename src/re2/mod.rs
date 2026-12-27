@@ -9,6 +9,7 @@ mod replace;
 mod split;
 
 pub use accessors::find_receiver;
+pub use construct::read_max_mem;
 
 use std::cell::Cell;
 use std::ffi::c_void;
@@ -33,36 +34,70 @@ pub struct Re2 {
     pub flags: Flags,
     pub last_index: Cell<usize>,
     groups_maker: Cell<Option<Reference>>,
-    /// The longest text so far, up to `MAX_TEXT`.
-    longest_text: Cell<usize>,
+    /// The `maxMem` option; 0 stands for the default.
+    pub max_mem: i64,
+    pub text_memory: TextMemory,
+    program_memory: i64,
 }
 
 const MAX_TEXT: usize = 64 * 1024;
 const CACHE_PER_BYTE: usize = 4;
+/// A smaller program is not worth the time of a call to the engine.
+const LARGE_PROGRAM: usize = 512;
+const MAX_PROGRAM: usize = 16 * 1024;
+const MEMORY_PER_INSTRUCTION: usize = 64;
+
+/// Tells the engine about the DFA cache of RE2, so it collects dropped objects sooner. RE2 has no
+/// public API for the size of that cache, which grows only while it scans, so the longest text
+/// stands in for it.
+#[derive(Default)]
+pub struct TextMemory {
+    /// The longest text so far, up to `MAX_TEXT`.
+    longest: Cell<usize>,
+}
+
+impl TextMemory {
+    #[inline]
+    pub fn report(&self, env: Env<'_>, size: usize) {
+        let size = size.min(MAX_TEXT);
+        let longest = self.longest.get();
+        if size > longest {
+            self.longest.set(size);
+            env.adjust_external_memory(((size - longest) * CACHE_PER_BYTE) as i64);
+        }
+    }
+
+    pub fn release(&self, env: Env<'_>) {
+        let longest = self.longest.get();
+        if longest > 0 {
+            env.adjust_external_memory(-((longest * CACHE_PER_BYTE) as i64));
+        }
+    }
+}
 
 impl Re2 {
-    fn new(regex: Regex, source: Vec<u8>, flags: Flags) -> Self {
+    fn new(regex: Regex, source: Vec<u8>, flags: Flags, max_mem: i64) -> Self {
+        let size = regex.program_size();
+        let program_memory = if size < LARGE_PROGRAM {
+            0
+        } else {
+            (size.min(MAX_PROGRAM) * MEMORY_PER_INSTRUCTION) as i64
+        };
         Re2 {
             regex,
             source,
             flags,
             last_index: Cell::new(0),
             groups_maker: Cell::new(None),
-            longest_text: Cell::new(0),
+            max_mem,
+            text_memory: TextMemory::default(),
+            program_memory,
         }
     }
 
-    /// Tells the engine about the DFA cache of RE2, so it collects dropped objects sooner. RE2
-    /// has no public API for the size of that cache, which grows only while it scans, so the
-    /// longest text stands in for it.
     #[inline]
     fn report_text(&self, env: Env<'_>, size: usize) {
-        let size = size.min(MAX_TEXT);
-        let longest = self.longest_text.get();
-        if size > longest {
-            self.longest_text.set(size);
-            env.adjust_external_memory(((size - longest) * CACHE_PER_BYTE) as i64);
-        }
+        self.text_memory.report(env, size);
     }
 
     #[inline]
@@ -89,9 +124,9 @@ impl Wrapped for Re2 {
         if let Some(reference) = self.groups_maker.get() {
             env.release(reference);
         }
-        let longest = self.longest_text.get();
-        if longest > 0 {
-            env.adjust_external_memory(-((longest * CACHE_PER_BYTE) as i64));
+        self.text_memory.release(env);
+        if self.program_memory > 0 {
+            env.adjust_external_memory(-self.program_memory);
         }
     }
 }

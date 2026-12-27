@@ -7,7 +7,7 @@ use crate::engine::Regex;
 use crate::env::EnvData;
 use crate::flags::Flags;
 use crate::input::binary_data;
-use crate::napi::{Call, Error, Kind, Result, Value};
+use crate::napi::{Call, Env, Error, Kind, Result, Value};
 use crate::pattern::{escape_source, translate};
 use crate::warning::warn;
 
@@ -18,8 +18,8 @@ struct Pattern {
     source: Vec<u8>,
     /// Flags that come with the pattern.
     flags: Flags,
-    /// The text is already in the syntax of RE2.
-    is_translated: bool,
+    /// The `maxMem` option of an `RE2` pattern, else 0.
+    max_mem: i64,
 }
 
 impl Pattern {
@@ -28,7 +28,7 @@ impl Pattern {
             source: escape_source(&text),
             text,
             flags,
-            is_translated: false,
+            max_mem: 0,
         }
     }
 
@@ -43,11 +43,12 @@ impl Pattern {
             }
             Kind::Object => {
                 if let Some(re2) = env.unwrap(value, &call.data.re2_objects) {
+                    // not the translated pattern: it includes the m flag of the original
                     Some(Pattern {
-                        text: re2.regex.pattern(),
+                        text: re2.source.clone(),
                         source: re2.source.clone(),
                         flags: re2.flags.with(Flags::UNICODE),
-                        is_translated: true,
+                        max_mem: re2.max_mem,
                     })
                 } else if let Some(bytes) = {
                     // SAFETY: the bytes are copied before any JavaScript runs.
@@ -76,6 +77,28 @@ fn read_flags(call: &Call<'_, EnvData>, value: Value<'_>) -> Result<Flags> {
     Ok(Flags::parse(bytes.unwrap_or_default()))
 }
 
+const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
+
+/// Reads the `maxMem` option; 0 stands for the default.
+pub fn read_max_mem<'a>(env: Env<'a>, options: Value<'a>, invalid: Error) -> Result<i64> {
+    if !matches!(env.kind(options)?, Kind::Object | Kind::Function) {
+        return Ok(0);
+    }
+    let value = env.get(options, c"maxMem")?;
+    match env.kind(value)? {
+        Kind::Undefined | Kind::Null => Ok(0),
+        Kind::Number => {
+            let number = env.as_number(value)?;
+            if (1.0..=MAX_SAFE_INTEGER).contains(&number) && number.fract() == 0.0 {
+                Ok(number as i64)
+            } else {
+                Err(invalid)
+            }
+        }
+        _ => Err(invalid),
+    }
+}
+
 pub fn construct<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
     let env = call.env;
     let args = &call.args[..call.count.min(call.args.len())];
@@ -85,10 +108,19 @@ pub fn construct<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
         return env.construct(env.deref(*constructor)?, args);
     }
 
-    // any second argument, even undefined, replaces the flags of the pattern
+    // a second argument replaces the flags of the pattern, except `undefined`, as in `RegExp`
     let flags = match args.get(1) {
-        Some(&value) => Some(read_flags(call, value)?),
-        None => None,
+        Some(&value) if env.kind(value)? != Kind::Undefined => Some(read_flags(call, value)?),
+        _ => None,
+    };
+    // before the pattern is read: a getter of the options can run JavaScript
+    let max_mem = match args.get(2) {
+        Some(&options) => read_max_mem(
+            env,
+            options,
+            Error::Type("Invalid maxMem option for RE2: must be a positive integer."),
+        )?,
+        None => 0,
     };
 
     let pattern = Pattern::read(call, call.args[0])?.ok_or(Error::Type(
@@ -101,14 +133,15 @@ pub fn construct<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
         warn(env, "the RE2 constructor")?;
     }
 
-    let translated = if pattern.is_translated {
-        None
+    let max_mem = if max_mem == 0 {
+        pattern.max_mem
     } else {
-        translate(&pattern.text, flags.has(Flags::MULTILINE))
+        max_mem
     };
+    let translated = translate(&pattern.text, flags.has(Flags::MULTILINE));
     let regex = Regex::new(
         translated.as_deref().unwrap_or(&pattern.text),
-        &flags.options(0),
+        &flags.options(max_mem),
     )
     .map_err(Error::Syntax)?;
 
@@ -117,7 +150,11 @@ pub fn construct<'a>(call: &Call<'a, EnvData>) -> Result<Value<'a>> {
         return Err(Error::Syntax(b"duplicate capture group name".to_vec()));
     }
 
-    let native = Re2::new(regex, pattern.source, flags);
+    let native = Re2::new(regex, pattern.source, flags, max_mem);
+    let program_memory = native.program_memory;
     env.wrap(call.this, native, &call.data.re2_objects)?;
+    if program_memory > 0 {
+        env.adjust_external_memory(program_memory);
+    }
     Ok(call.this)
 }

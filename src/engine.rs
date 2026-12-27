@@ -1,5 +1,6 @@
 //! Safe wrappers of `re2::RE2` and `re2::RE2::Set`.
 
+use std::cell::OnceCell;
 use std::ffi::{c_char, c_int, c_void};
 use std::ptr::NonNull;
 
@@ -53,6 +54,17 @@ pub struct Regex {
     pub names: Vec<(Vec<u8>, usize)>,
     /// An escaped backslash can set it too: that only makes a search slower.
     has_non_word_boundary: bool,
+    options: Options,
+    /// Made at the first match inside a character.
+    by_character: OnceCell<Option<Box<ByCharacter>>>,
+}
+
+/// What finds the next match that is not inside a character in one search.
+struct ByCharacter {
+    /// The pattern as group 1, after a prefix that skips whole characters.
+    pattern: Regex,
+    /// As many characters as there are.
+    characters: Regex,
 }
 
 impl Regex {
@@ -67,6 +79,8 @@ impl Regex {
             group_count: 0,
             names: Vec::new(),
             has_non_word_boundary: pattern.windows(2).any(|pair| pair == b"\\B"),
+            options: *options,
+            by_character: OnceCell::new(),
         };
 
         // SAFETY: the handle is valid; its strings live as long as it does.
@@ -106,6 +120,12 @@ impl Regex {
     /// The number of capturing groups, without the whole match.
     pub fn group_count(&self) -> usize {
         self.group_count
+    }
+
+    /// The number of instructions, a measure of the memory of the pattern.
+    pub fn program_size(&self) -> usize {
+        // SAFETY: the handle is valid.
+        unsafe { ffi::re_program_size(self.handle.as_ptr()) }.max(0) as usize
     }
 
     fn raw_match(&self, text: &[u8], start: usize, anchor: Anchor, spans: &mut [Span]) -> bool {
@@ -148,11 +168,66 @@ impl Regex {
             spans
         };
         while start <= text.len() && self.raw_match(text, start, Anchor::Unanchored, spans) {
-            let found = spans[0];
-            if !found.is_empty() || found.start == text.len() || text[found.start] & 0xC0 != 0x80 {
+            if !is_inside_character(spans[0], text) {
                 return true;
             }
-            start = found.start + 1;
+            start = spans[0].start + 1;
+            // skipping such matches one by one takes quadratic time
+            if let Some(by_character) = self.by_character() {
+                return by_character.find(text, start, spans);
+            }
+        }
+        false
+    }
+
+    /// `None` if it does not compile: it is larger than the pattern.
+    fn by_character(&self) -> Option<&ByCharacter> {
+        self.by_character
+            .get_or_init(|| {
+                let pattern = [b"(?s:.*?)(", &self.pattern()[..], b")"].concat();
+                Some(Box::new(ByCharacter {
+                    pattern: Regex::new(&pattern, &self.options).ok()?,
+                    characters: Regex::new(b"(?s:.*)", &self.options).ok()?,
+                }))
+            })
+            .as_deref()
+    }
+}
+
+/// An empty match between the bytes of one character.
+fn is_inside_character(span: Span, text: &[u8]) -> bool {
+    span.is_empty() && span.start < text.len() && text[span.start] & 0xC0 == 0x80
+}
+
+impl ByCharacter {
+    fn find(&self, text: &[u8], mut start: usize, spans: &mut [Span]) -> bool {
+        let mut found = vec![Span::UNMATCHED; spans.len() + 1];
+        while start <= text.len() {
+            while start < text.len() && text[start] & 0xC0 == 0x80 {
+                start += 1;
+            }
+            let last = if self
+                .pattern
+                .raw_match(text, start, Anchor::Start, &mut found)
+            {
+                // group 1 is the match of the original pattern
+                if !is_inside_character(found[1], text) {
+                    spans.copy_from_slice(&found[1..]);
+                    return true;
+                }
+                found[1].start
+            } else {
+                // the search ends early at a byte that is not UTF-8
+                let mut valid = [Span::UNMATCHED];
+                if !self
+                    .characters
+                    .raw_match(text, start, Anchor::Start, &mut valid)
+                {
+                    return false;
+                }
+                valid[0].end
+            };
+            start = last + 1;
         }
         false
     }
