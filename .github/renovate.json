@@ -16,7 +16,7 @@
     },
     "packageRules": [
         {
-            "matchDatasources": ["npm"],
+            "matchDatasources": ["npm", "crate"],
             "matchUpdateTypes": ["major", "minor", "patch"],
             "minimumReleaseAge": "3 days"
         },

@@ -3,7 +3,7 @@ name = "re2-napi"
 # package.json has the real version
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.95"
 description = "Node-API bindings for Google's RE2, a drop-in replacement for node-re2"
 license = "BSD-3-Clause"
 publish = false

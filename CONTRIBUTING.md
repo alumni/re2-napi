@@ -2,7 +2,7 @@
 
 ## Build
 
-This needs [pnpm](https://pnpm.io/installation), Rust 1.88 or later, and a C++20 compiler.
+This needs [pnpm](https://pnpm.io/installation), Rust 1.95 or later, and a C++20 compiler.
 
 ```sh
 git clone --recurse-submodules https://github.com/alumni/re2-napi.git

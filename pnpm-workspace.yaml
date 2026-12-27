@@ -1,6 +1,10 @@
 allowBuilds:
     re2: true
 
+# installs the crates of Cargo.lock too, and tells Cargo in .cargo/config.toml where they are
+cargo:
+    enabled: true
+
 # 3 days, like in .github/renovate.json
 minimumReleaseAge: 4320
 # remove after 2026-12-30

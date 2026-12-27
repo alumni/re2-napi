@@ -23,10 +23,15 @@ case "$1" in
         ;;
 esac
 
-mkdir -p "$root/artifacts"
+mkdir -p "$root/artifacts" "$root/.pnpm"
+# The crates in .pnpm are links to the store of pnpm, which the container cannot see. With an empty
+# directory in its place, Cargo downloads them.
+empty=$(mktemp -d)
+trap 'rmdir "$empty"' EXIT
 # the container only reads the sources, and writes nothing but the binary
 "${2:-docker}" run --rm \
-    -v "$root:/source:ro" -v "$root/artifacts:/output" ${node:+-v "$node:/node:ro"} \
+    -v "$root:/source:ro" -v "$root/artifacts:/output" -v "$empty:/source/.pnpm:ro" \
+    ${node:+-v "$node:/node:ro"} \
     -e "TARGET=$arch-unknown-linux-$1" "$image" sh -euc '
         if [ -d /node ]; then PATH=/node/bin:$PATH; else apk add -q nodejs; fi
         curl -sSf https://sh.rustup.rs | sh -s -- -qy --profile minimal
