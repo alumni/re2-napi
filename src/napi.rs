@@ -69,31 +69,6 @@ impl<'a> Value<'a> {
     }
 }
 
-/// Text that the WebAssembly runtime decodes like Node.js does. By itself it expects short text to
-/// be valid, and it drops a byte order mark at the start of longer text.
-#[cfg(target_family = "wasm")]
-fn decodable(text: &[u8], is_ascii: bool) -> std::borrow::Cow<'_, [u8]> {
-    use std::borrow::Cow;
-
-    const MARK: &[u8] = "\u{feff}".as_bytes();
-    /// It decodes up to this size without a `TextDecoder`, which is what drops the mark.
-    const SHORT: usize = 16;
-
-    if is_ascii {
-        return Cow::Borrowed(text);
-    }
-    let text = match String::from_utf8_lossy(text) {
-        Cow::Borrowed(text) => Cow::Borrowed(text.as_bytes()),
-        Cow::Owned(text) => Cow::Owned(text.into_bytes()),
-    };
-    // only one mark is dropped
-    if text.len() > SHORT && text.starts_with(MARK) {
-        Cow::Owned([MARK, &text].concat())
-    } else {
-        text
-    }
-}
-
 impl<'a> Env<'a> {
     /// # Safety
     /// `raw` must be the environment of the running callback, which must outlive `'a`.
@@ -180,13 +155,11 @@ impl<'a> Env<'a> {
     /// Like [`Env::string`], for text that is known to be ASCII or not.
     #[inline]
     pub fn string_with(self, text: &[u8], is_ascii: bool) -> Result<Value<'a>> {
-        #[cfg(target_family = "wasm")]
-        let text = &*decodable(text, is_ascii);
         let mut raw = ptr::null_mut();
         let (data, size) = (text.as_ptr().cast(), text.len() as isize);
         // SAFETY: the text is valid for its size.
         let status = unsafe {
-            // the function of the WebAssembly runtime is slow, and it stops at a NUL character
+            // the function of the WebAssembly runtime is slow
             if is_ascii && cfg!(not(target_family = "wasm")) {
                 sys::napi_create_string_latin1(self.raw, data, size, &mut raw)
             } else {

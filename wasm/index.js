@@ -131,7 +131,7 @@ const copyToBlock = (bytes) => {
 };
 
 // The function of emnapi copies all memory behind a view: for a small `Buffer` that is the whole
-// pool of Node.js. It also reports the size of a typed array in elements, not in bytes.
+// pool of Node.js.
 const napi_get_buffer_info = (env, handle, data, size) => {
     const value = context.jsValueFromNapiValue(handle);
     if (!isView(value)) return INVALID_ARGUMENT;

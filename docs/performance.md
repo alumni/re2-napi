@@ -69,9 +69,9 @@ have, and it shows in calls that do little else.
 
 It is slower than the native one:
 
-- Calls on short strings take 3 to 10 times as long, and reading `lastIndex` or `source` 14 to 17
+- Calls on short strings take 3 to 10 times as long, and reading `lastIndex` or `source` 12 to 13
   times.
 - `new RE2()` takes almost twice as long.
-- Long texts take up to 7 times as long, but only 1.5 times with `offsets()`. `RE2.Set` takes up to 7
+- Long texts take up to 9 times as long, but only 1.5 times with `offsets()`. `RE2.Set` takes up to 8
   times as long.
 - `test()` on a `Buffer` takes 13 times as long, and `exec()` 3 times.
