@@ -30,8 +30,8 @@
     ],
     "scripts": {
         "bench": "node bench/compare.mjs",
-        "build": "napi build --platform --release --no-js",
-        "build:dev": "napi build --platform --no-js",
+        "build": "napi build --platform --release --binary-only",
+        "build:dev": "napi build --platform --binary-only",
         "build:wasm": "scripts/prebuild-wasm.sh",
         "fuzz": "node scripts/fuzz.mjs",
         "gen-unicode": "node scripts/gen-unicode-properties.mjs",
