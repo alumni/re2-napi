@@ -1,6 +1,7 @@
 import t from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import test from 'node:test';
+import { isWasm } from './platform.mjs';
 import { default as RE2 } from '../re2.js';
 
 // utilities
@@ -17,11 +18,15 @@ const compare = (re1, re2) => {
 
 // tests
 
-test('general ctr', () => {
-    t.ok(!!RE2);
-    t.ok(!!RE2.prototype);
-    t.equal(RE2.toString(), 'function RE2() { [native code] }');
-});
+test(
+    'general ctr',
+    { skip: isWasm && 'the constructor is JavaScript there' },
+    () => {
+        t.ok(!!RE2);
+        t.ok(!!RE2.prototype);
+        t.equal(RE2.toString(), 'function RE2() { [native code] }');
+    },
+);
 
 test('general inst', () => {
     let re1 = new RE2('\\d+');

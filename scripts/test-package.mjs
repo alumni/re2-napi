@@ -75,11 +75,8 @@ try {
             "Object.defineProperty(process, 'arch', {value: 'riscv64'});\n",
         );
         process.env.NODE_OPTIONS = `--require=${JSON.stringify(pretend)}`;
-        const runner = path.join(root, 'scripts', 'test-known.mjs');
-        await run(`node "${runner}" wasm "${project}"`);
-    } else {
-        await run('node --test "tests/test-*.mjs"');
     }
+    await run('node --test "tests/test-*.mjs"');
 } finally {
     registry.close();
     fs.rmSync(project, { recursive: true, force: true, maxRetries: 5 });

@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
+import { isWasm } from './platform.mjs';
 import { RE2 } from '../re2.js';
 
 const re2Path = fileURLToPath(new URL('../re2.js', import.meta.url));
@@ -140,8 +141,11 @@ test('test more items than fit in one call', () => {
     t.deepEqual(text.match(new RE2('a', 'gu')), text.match(/a/gu));
 });
 
-test('test patched built-ins do not break the helpers', () => {
-    const script = `
+test(
+    'test patched built-ins do not break the helpers',
+    { skip: isWasm && 'emnapi uses the built-ins that this breaks' },
+    () => {
+        const script = `
     const RE2 = require(${JSON.stringify(re2Path)});
     const {stdout} = process; // Node.js needs the original built-ins to make it
     const fail = () => { throw new Error('patched'); };
@@ -159,12 +163,13 @@ test('test patched built-ins do not break the helpers', () => {
     const [start, end] = re.offsets('abc');
     stdout.write([index, groups.x, indices[0][1], parts.length, set.length, start, end].join());
   `;
-    const child = spawnSync(process.execPath, ['-e', script], {
-        encoding: 'utf8',
-    });
-    t.equal(child.stderr, '');
-    t.equal(child.stdout, '1,b,2,2,2,1,2');
-});
+        const child = spawnSync(process.execPath, ['-e', script], {
+            encoding: 'utf8',
+        });
+        t.equal(child.stderr, '');
+        t.equal(child.stdout, '1,b,2,2,2,1,2');
+    },
+);
 
 test('test GC releases the strings of the cache', () => {
     const script = `

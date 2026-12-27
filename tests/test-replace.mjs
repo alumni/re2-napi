@@ -3,6 +3,7 @@ import { Buffer } from 'node:buffer';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { isBun, isWasm } from './platform.mjs';
 import { RE2 } from '../re2.js';
 
 const re2Path = fileURLToPath(new URL('../re2.js', import.meta.url));
@@ -374,39 +375,55 @@ const rangeErrorOf = (fn) => {
     return false;
 };
 
-test('test replace amplified template throws RangeError', () => {
-    const re = new RE2('a', 'g');
-    t.ok(rangeErrorOf(() => re.replace('a'.repeat(40000), "$'")));
-    t.ok(rangeErrorOf(() => re.replace('a'.repeat(40000), '$`')));
-    t.ok(rangeErrorOf(() => re.replace(Buffer.alloc(120000, 97), "$'")));
-});
+test(
+    'test replace amplified template throws RangeError',
+    { skip: isBun && 'strings of Bun are longer than those of V8' },
+    () => {
+        const re = new RE2('a', 'g');
+        t.ok(rangeErrorOf(() => re.replace('a'.repeat(40000), "$'")));
+        t.ok(rangeErrorOf(() => re.replace('a'.repeat(40000), '$`')));
+        t.ok(rangeErrorOf(() => re.replace(Buffer.alloc(120000, 97), "$'")));
+    },
+);
 
-test('test replace amplified function result throws RangeError', () => {
-    const part = 'x'.repeat(1 << 20);
-    const re = new RE2('a', 'g');
-    t.ok(rangeErrorOf(() => re.replace(Buffer.alloc(1024, 97), () => part)));
-});
+test(
+    'test replace amplified function result throws RangeError',
+    { skip: isBun && 'strings of Bun are longer than those of V8' },
+    () => {
+        const part = 'x'.repeat(1 << 20);
+        const re = new RE2('a', 'g');
+        t.ok(
+            rangeErrorOf(() => re.replace(Buffer.alloc(1024, 97), () => part)),
+        );
+    },
+);
 
 // ulimit -v limits the address space on Linux; elsewhere it is absent or ignored
-(process.platform === 'linux' ? test : test.skip)(
+test(
     'test replace rejects an amplified result before allocating it',
+    {
+        skip:
+            (process.platform !== 'linux' && 'needs ulimit -v of Linux') ||
+            (isBun && 'strings of Bun are longer than those of V8') ||
+            (isWasm && 'WebAssembly reserves more than the limit'),
+    },
     () => {
         const script = `
-      const RE2 = require(${JSON.stringify(re2Path)});
-      const attempt = (source, subject) => {
-        try {
-          new RE2(source, 'g').replace(subject, "$'");
-          return 'returned';
-        } catch (error) {
-          return error.name;
-        }
-      };
-      console.log(
-        attempt('a', 'a'.repeat(40000)),
-        attempt('é', 'é'.repeat(40000)),
-        attempt('a', Buffer.alloc(120000, 97))
-      );
-    `;
+            const RE2 = require(${JSON.stringify(re2Path)});
+            const attempt = (source, subject) => {
+                try {
+                new RE2(source, 'g').replace(subject, "$'");
+                return 'returned';
+                } catch (error) {
+                return error.name;
+                }
+            };
+            console.log(
+                attempt('a', 'a'.repeat(40000)),
+                attempt('é', 'é'.repeat(40000)),
+                attempt('a', Buffer.alloc(120000, 97))
+            );
+        `;
         const child = spawnSync(
             'sh',
             [

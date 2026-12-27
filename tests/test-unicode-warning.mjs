@@ -2,6 +2,7 @@ import t from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { isWasm } from './platform.mjs';
 
 // utilities
 
@@ -63,14 +64,22 @@ const countWarnings = (create) => {
 
 // tests
 
-test('test warnOnce warns once per reset across threads: RE2', () => {
-    const { status, warnings } = countWarnings("new RE2('.')");
-    t.equal(status, 0);
-    t.equal(warnings, ROUNDS);
-});
+test(
+    'test warnOnce warns once per reset across threads: RE2',
+    { skip: isWasm && 'each thread has its own addon, and warns once' },
+    () => {
+        const { status, warnings } = countWarnings("new RE2('.')");
+        t.equal(status, 0);
+        t.equal(warnings, ROUNDS);
+    },
+);
 
-test('test warnOnce warns once per reset across threads: RE2.Set', () => {
-    const { status, warnings } = countWarnings("new RE2.Set(['.'])");
-    t.equal(status, 0);
-    t.equal(warnings, ROUNDS);
-});
+test(
+    'test warnOnce warns once per reset across threads: RE2.Set',
+    { skip: isWasm && 'each thread has its own addon, and warns once' },
+    () => {
+        const { status, warnings } = countWarnings("new RE2.Set(['.'])");
+        t.equal(status, 0);
+        t.equal(warnings, ROUNDS);
+    },
+);

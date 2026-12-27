@@ -1,5 +1,6 @@
 import t from 'node:assert/strict';
 import test from 'node:test';
+import { isWasm } from './platform.mjs';
 import { RE2 } from '../re2.js';
 
 const COUNT = 2000;
@@ -21,7 +22,11 @@ const countCollected = async (use) => {
 
 // tests
 
-test('test dropped objects that scanned a long text are collected', async () => {
-    const text = Buffer.alloc(100_000, 'b');
-    t.ok((await countCollected((re) => re.test(text))) > COUNT / 2);
-});
+test(
+    'test dropped objects that scanned a long text are collected',
+    { skip: isWasm && 'emnapi does not report the memory of RE2 to V8' },
+    async () => {
+        const text = Buffer.alloc(100_000, 'b');
+        t.ok((await countCollected((re) => re.test(text))) > COUNT / 2);
+    },
+);

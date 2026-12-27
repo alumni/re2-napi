@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
+import { isWasm } from './platform.mjs';
 import { RE2 } from '../re2.js';
 
 setFlagsFromString('--expose-gc');
@@ -137,93 +138,104 @@ test('test a replacer result keeps its NUL characters', () => {
     );
 });
 
-test('test results ignore setters of Array.prototype', () => {
-    const names = ['0', '1', 'index', 'input', 'groups', 'indices'];
-    let calls = 0;
-    const set = () => ++calls;
-    const collect = () => {
-        const subject = () => Buffer.from('ab');
-        return [
-            new RE2('(?<x>a)(b)', 'du').exec(subject()),
-            new RE2('(?<x>a)(b)', 'du').exec('ab'),
-            new RE2('(?<x>a)(b)', 'du').match('ab'),
-            new RE2('(a)(b)', 'du').match(subject()),
-            new RE2('.', 'gu').match(subject()),
-            new RE2('', 'u').split(subject()),
-            new RE2('', 'u').split('ab'),
-            new RE2('x', 'u').split(''),
-            new RE2.Set(['a', 'b'], 'u').match('ab'),
-            new RE2.Set(['a', 'b'], 'u').sources,
-        ];
-    };
-    const expected = collect();
-    let actual;
-    for (const name of names) {
-        Object.defineProperty(Array.prototype, name, {
-            configurable: true,
-            set,
-        });
-    }
-    try {
-        actual = collect();
-    } finally {
+test(
+    'test results ignore setters of Array.prototype',
+    { skip: isWasm && 'emnapi uses the built-ins that this breaks' },
+    () => {
+        const names = ['0', '1', 'index', 'input', 'groups', 'indices'];
+        let calls = 0;
+        const set = () => ++calls;
+        const collect = () => {
+            const subject = () => Buffer.from('ab');
+            return [
+                new RE2('(?<x>a)(b)', 'du').exec(subject()),
+                new RE2('(?<x>a)(b)', 'du').exec('ab'),
+                new RE2('(?<x>a)(b)', 'du').match('ab'),
+                new RE2('(a)(b)', 'du').match(subject()),
+                new RE2('.', 'gu').match(subject()),
+                new RE2('', 'u').split(subject()),
+                new RE2('', 'u').split('ab'),
+                new RE2('x', 'u').split(''),
+                new RE2.Set(['a', 'b'], 'u').match('ab'),
+                new RE2.Set(['a', 'b'], 'u').sources,
+            ];
+        };
+        const expected = collect();
+        let actual;
         for (const name of names) {
-            delete Array.prototype[name];
+            Object.defineProperty(Array.prototype, name, {
+                configurable: true,
+                set,
+            });
         }
-    }
-    t.equal(calls, 0);
-    t.deepEqual(actual, expected);
-});
+        try {
+            actual = collect();
+        } finally {
+            for (const name of names) {
+                delete Array.prototype[name];
+            }
+        }
+        t.equal(calls, 0);
+        t.deepEqual(actual, expected);
+    },
+);
 
 // The traps of a Proxy run JavaScript, which could free the memory of a subject in the middle of
 // a call. More than 256 items take several calls of a helper, with reads of the subject between.
-test('test results ignore a Proxy among the prototypes of arrays', () => {
-    const count = 300;
-    const text = 'a'.repeat(count);
-    const subject = Buffer.from(text);
-    const repeat = (group) => Array.from({ length: count }, group).join('');
-    const groups = repeat(() => '(a)');
-    const namedGroups = repeat((_, index) => `(?<g${index}>a)`);
-    const patterns = Array.from({ length: count }, (_, index) => `a|${index}`);
+test(
+    'test results ignore a Proxy among the prototypes of arrays',
+    { skip: isWasm && 'emnapi uses the built-ins that this breaks' },
+    () => {
+        const count = 300;
+        const text = 'a'.repeat(count);
+        const subject = Buffer.from(text);
+        const repeat = (group) => Array.from({ length: count }, group).join('');
+        const groups = repeat(() => '(a)');
+        const namedGroups = repeat((_, index) => `(?<g${index}>a)`);
+        const patterns = Array.from(
+            { length: count },
+            (_, index) => `a|${index}`,
+        );
 
-    const collect = () => [
-        new RE2('a', 'gu').match(subject),
-        new RE2('a', 'gu').match(text),
-        new RE2('', 'u').split(subject),
-        new RE2('', 'u').split(text),
-        new RE2(groups, 'u').exec(subject),
-        new RE2(groups, 'du').exec(subject),
-        new RE2(namedGroups, 'u').exec(subject),
-        new RE2(namedGroups, 'du').exec(text),
-        new RE2(namedGroups, 'u').groupNames,
-        new RE2('(?<x>a)(a)', 'du').exec(subject),
-        new RE2('(?<x>a)(a)', 'u').exec(text),
-        new RE2.Set(patterns, 'u').match(text),
-        new RE2.Set(patterns, 'u').sources,
-    ];
-    const expected = collect();
-    let actual;
-    let calls = 0;
-    const counted =
-        (run) =>
-        (...args) => (++calls, run(...args));
-    Object.setPrototypeOf(
-        Array.prototype,
-        new Proxy(Object.prototype, {
-            has: counted(Reflect.has),
-            get: counted(Reflect.get),
-            set: counted(Reflect.set),
-        }),
-    );
-    try {
-        actual = collect();
-    } finally {
-        Object.setPrototypeOf(Array.prototype, Object.prototype);
-    }
-    t.equal(calls, 0);
-    t.equal(expected[0].length, count);
-    t.deepEqual(actual, expected);
-});
+        const collect = () => [
+            new RE2('a', 'gu').match(subject),
+            new RE2('a', 'gu').match(text),
+            new RE2('', 'u').split(subject),
+            new RE2('', 'u').split(text),
+            new RE2(groups, 'u').exec(subject),
+            new RE2(groups, 'du').exec(subject),
+            new RE2(namedGroups, 'u').exec(subject),
+            new RE2(namedGroups, 'du').exec(text),
+            new RE2(namedGroups, 'u').groupNames,
+            new RE2('(?<x>a)(a)', 'du').exec(subject),
+            new RE2('(?<x>a)(a)', 'u').exec(text),
+            new RE2.Set(patterns, 'u').match(text),
+            new RE2.Set(patterns, 'u').sources,
+        ];
+        const expected = collect();
+        let actual;
+        let calls = 0;
+        const counted =
+            (run) =>
+            (...args) => (++calls, run(...args));
+        Object.setPrototypeOf(
+            Array.prototype,
+            new Proxy(Object.prototype, {
+                has: counted(Reflect.has),
+                get: counted(Reflect.get),
+                set: counted(Reflect.set),
+            }),
+        );
+        try {
+            actual = collect();
+        } finally {
+            Object.setPrototypeOf(Array.prototype, Object.prototype);
+        }
+        t.equal(calls, 0);
+        t.equal(expected[0].length, count);
+        t.deepEqual(actual, expected);
+    },
+);
 
 // a child process, because the warning level is global to the process
 const warningProbe = async (path) => {
