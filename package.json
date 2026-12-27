@@ -2,14 +2,23 @@
     "name": "re2-napi",
     "version": "0.6.0",
     "description": "Node-API bindings for RE2 written in Rust: a drop-in replacement for node-re2.",
+    "keywords": [
+        "RegExp",
+        "RegEx",
+        "RE2",
+        "Node-API",
+        "text processing",
+        "PCRE alternative"
+    ],
     "homepage": "https://github.com/alumni/re2-napi#readme",
+    "bugs": {
+        "url": "https://github.com/alumni/re2-napi/issues"
+    },
     "repository": {
         "type": "git",
         "url": "git+https://github.com/alumni/re2-napi.git"
     },
-    "bugs": {
-        "url": "https://github.com/alumni/re2-napi/issues"
-    },
+    "license": "BSD-3-Clause",
     "type": "commonjs",
     "main": "re2.js",
     "types": "re2.d.ts",
@@ -19,38 +28,24 @@
         "re2.d.ts",
         "re2.js"
     ],
-    "napi": {
-        "binaryName": "re2",
-        "targets": [
-            "x86_64-unknown-linux-gnu",
-            "aarch64-unknown-linux-gnu",
-            "x86_64-unknown-linux-musl",
-            "aarch64-unknown-linux-musl",
-            "x86_64-apple-darwin",
-            "aarch64-apple-darwin",
-            "x86_64-pc-windows-msvc",
-            "aarch64-pc-windows-msvc",
-            "wasm32-wasip1"
-        ]
-    },
     "scripts": {
+        "bench": "node bench/compare.mjs",
         "build": "napi build --platform --release --no-js",
         "build:dev": "napi build --platform --no-js",
         "build:wasm": "scripts/prebuild-wasm.sh",
-        "test": "node --test \"tests/test-*.{mjs,cjs}\"",
-        "test:seq": "node --test --test-concurrency=1 \"tests/test-*.{mjs,cjs}\"",
-        "test:multi-env": "node tests/multi-env/test-multi-env.mjs",
-        "test:bun": "bun test --isolate ./tests/test-*.mjs ./tests/test-cjs.cjs",
-        "test:wasm": "NAPI_RS_FORCE_WASI=1 node --test \"tests/test-*.{mjs,cjs}\"",
-        "test:rust": "cargo test",
-        "verify-build": "node scripts/verify-build.js",
-        "prepublishOnly": "node -e \"console.error('Use the Release workflow: this directory has no binaries'); process.exit(1)\"",
-        "bench": "node bench/compare.mjs",
         "fuzz": "node scripts/fuzz.mjs",
         "gen-unicode": "node scripts/gen-unicode-properties.mjs",
-        "ts-check": "tsc --noEmit",
         "lint": "prettier --check *.js *.ts lib/ tests/ bench/ scripts/ && cargo fmt --check && cargo clippy --all-targets -- -D warnings",
-        "lint:fix": "prettier --write *.js *.ts lib/ tests/ bench/ scripts/ && cargo fmt"
+        "lint:fix": "prettier --write *.js *.ts lib/ tests/ bench/ scripts/ && cargo fmt",
+        "prepublishOnly": "node -e \"console.error('Use the Release workflow: this directory has no binaries'); process.exit(1)\"",
+        "test": "node --test \"tests/test-*.{mjs,cjs}\"",
+        "test:bun": "bun test --isolate ./tests/test-*.mjs ./tests/test-cjs.cjs",
+        "test:multi-env": "node tests/multi-env/test-multi-env.mjs",
+        "test:rust": "cargo test",
+        "test:seq": "node --test --test-concurrency=1 \"tests/test-*.{mjs,cjs}\"",
+        "test:wasm": "NAPI_RS_FORCE_WASI=1 node --test \"tests/test-*.{mjs,cjs}\"",
+        "ts-check": "tsc --noEmit",
+        "verify-build": "node scripts/verify-build.js"
     },
     "devDependencies": {
         "@emnapi/core": "2.0.0-rc.2",
@@ -65,21 +60,22 @@
         "re2": "1.28.0",
         "typescript": "^7.1.2"
     },
+    "packageManager": "pnpm@12.30.1",
     "engines": {
         "node": ">=22.14.0"
     },
-    "keywords": [
-        "RegExp",
-        "RegEx",
-        "RE2",
-        "Node-API",
-        "text processing",
-        "PCRE alternative"
-    ],
-    "license": "BSD-3-Clause",
-    "publishConfig": {
-        "access": "public",
-        "registry": "https://registry.npmjs.org/"
-    },
-    "packageManager": "pnpm@12.30.1"
+    "napi": {
+        "binaryName": "re2",
+        "targets": [
+            "x86_64-unknown-linux-gnu",
+            "aarch64-unknown-linux-gnu",
+            "x86_64-unknown-linux-musl",
+            "aarch64-unknown-linux-musl",
+            "x86_64-apple-darwin",
+            "aarch64-apple-darwin",
+            "x86_64-pc-windows-msvc",
+            "aarch64-pc-windows-msvc",
+            "wasm32-wasip1"
+        ]
+    }
 }

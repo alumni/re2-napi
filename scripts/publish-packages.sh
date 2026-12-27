@@ -13,6 +13,6 @@ for file in ./re2-napi-[a-z]*.tgz ./re2-napi-[0-9]*.tgz; do
         echo "$id is on npm already"
     else
         # pnpm looks for a relative path in the root of the repository
-        pnpm publish --no-git-checks "$PWD/$file"
+        pnpm publish --no-git-checks --access public --registry https://registry.npmjs.org/ "$PWD/$file"
     fi
 done

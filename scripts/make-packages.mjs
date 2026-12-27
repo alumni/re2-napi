@@ -132,11 +132,16 @@ if (isBroken) {
 }
 
 try {
-    writeJson(packageFile, {
+    const manifest = {
         ...readJson(packageFile),
         optionalDependencies,
         readmeFilename,
-    });
+    };
+    // only for development
+    for (const field of ['devDependencies', 'napi', 'scripts']) {
+        delete manifest[field];
+    }
+    writeJson(packageFile, manifest);
     pack(root);
 } finally {
     fs.writeFileSync(packageFile, original);
