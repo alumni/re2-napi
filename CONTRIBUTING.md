@@ -28,7 +28,8 @@ pnpm test
 | `pnpm run test:rust`      | Runs the unit tests in Rust                                          |
 | `pnpm run fuzz`           | Compares results with node-re2 on random patterns and texts          |
 | `pnpm run bench`          | Compares the speed with node-re2                                     |
-| `pnpm run lint`           | Runs Oxfmt, rustfmt, and Clippy                                      |
+| `pnpm run format`         | Formats with Oxfmt and rustfmt                                       |
+| `pnpm run lint`           | Builds the TypeScript, then runs Oxlint and Clippy                   |
 | `pnpm run ts-check`       | Checks the types of all TypeScript                                   |
 | `pnpm run gen-unicode`    | Generates `rust/src/unicode_properties.rs` from the Unicode database |
 

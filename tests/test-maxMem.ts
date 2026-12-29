@@ -1,5 +1,6 @@
 import t from 'node:assert/strict';
 import test from 'node:test';
+import { inspect } from 'node:util';
 import { RE2 } from 're2-napi';
 
 const MIB = 1024 * 1024;
@@ -71,9 +72,9 @@ test('maxMem rejects invalid values', () => {
     ]) {
         try {
             new RE2('a', 'u', { maxMem: maxMem as any });
-            t.fail(String(maxMem));
+            t.fail(inspect(maxMem));
         } catch (error) {
-            t.ok(error instanceof TypeError, String(maxMem));
+            t.ok(error instanceof TypeError, inspect(maxMem));
         }
     }
     for (const options of [undefined, null, {}, { maxMem: undefined }])

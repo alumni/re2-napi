@@ -90,6 +90,7 @@ jobs:
                   install: false
             - run: pnpm ci --ignore-scripts
             - run: rustup component add clippy rustfmt
+            - run: pnpm run format:check
             - run: pnpm run lint
             - run: pnpm run ts-check
             - name: Check the oldest supported Rust

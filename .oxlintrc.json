@@ -1,0 +1,28 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "ignorePatterns": ["rust/vendor/"],
+    "options": {
+        "typeAware": true,
+        "denyWarnings": true,
+        "reportUnusedDisableDirectives": "warn"
+    },
+    "rules": {
+        // the flag of V8's experimental linear-time engine, for the benchmarks
+        "no-invalid-regexp": ["warn", { "allowConstructorFlags": ["l"] }],
+        // the runner waits for the tests itself
+        "typescript/no-floating-promises": [
+            "warn",
+            {
+                "allowForKnownSafeCalls": [
+                    {
+                        "from": "package",
+                        "name": "test",
+                        "package": "node:test"
+                    }
+                ]
+            }
+        ],
+        // getters and methods of built-ins are taken on purpose, to call them on other receivers
+        "typescript/unbound-method": "off"
+    }
+}

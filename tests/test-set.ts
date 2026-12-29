@@ -183,7 +183,7 @@ test('test set maxMem raises compile ceiling', () => {
     let defaultFailed = false;
     try {
         new RE2.Set(patterns);
-    } catch (e) {
+    } catch {
         defaultFailed = true;
     }
     t.ok(

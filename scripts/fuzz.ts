@@ -20,6 +20,9 @@ type Engine = typeof RE2;
 const Ours: Engine = require('re2-napi');
 const Theirs: Engine = require(options.engine);
 
+// the spreads in the lists below group related items on one line
+/* oxlint-disable unicorn/no-useless-spread */
+
 // mulberry32
 let state = Number(options.seed) | 0;
 const random = () => {

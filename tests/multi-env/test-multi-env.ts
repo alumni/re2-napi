@@ -85,19 +85,25 @@ const [major = 0, minor = 0] = process.versions.node.split('.').map(Number);
 const supported = major > 26 || (major === 26 && minor >= 11);
 const testIfSupported = supported ? test : test.skip;
 
-testIfSupported('test environments without RE2 release their contexts', () => {
-    const { status, leaked } = countLeakedContexts("return 'aaa';");
-    t.equal(status, 0);
-    t.equal(leaked, 0);
-});
+void testIfSupported(
+    'test environments without RE2 release their contexts',
+    () => {
+        const { status, leaked } = countLeakedContexts("return 'aaa';");
+        t.equal(status, 0);
+        t.equal(leaked, 0);
+    },
+);
 
-testIfSupported('test environments with RE2 release their contexts', () => {
-    const { status, leaked } = countLeakedContexts(`
+void testIfSupported(
+    'test environments with RE2 release their contexts',
+    () => {
+        const { status, leaked } = countLeakedContexts(`
     const RE2 = require('module').createRequire(${JSON.stringify(re2Path)})(
       ${JSON.stringify(re2Path)}
     );
     return new RE2('a+').exec('caaat')[0];
   `);
-    t.equal(status, 0);
-    t.equal(leaked, 0);
-});
+        t.equal(status, 0);
+        t.equal(leaked, 0);
+    },
+);

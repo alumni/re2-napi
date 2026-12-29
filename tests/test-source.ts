@@ -77,12 +77,15 @@ test('test source backslashes', () => {
         t.equal(s, expected);
     };
 
+    // the needless escapes are what this tests
+    /* oxlint-disable no-useless-escape */
     compare('a/b', 'a\\/b');
     compare('a\/b', 'a\\/b');
     compare('a\\/b', 'a\\/b');
     compare('a\\\/b', 'a\\/b');
     compare('a\\\\/b', 'a\\\\\\/b');
     compare('a\\\\\/b', 'a\\\\\\/b');
+    /* oxlint-enable no-useless-escape */
 
     compare('/a/b', '\\/a\\/b');
     compare('\\/a/b', '\\/a\\/b');

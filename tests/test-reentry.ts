@@ -77,6 +77,8 @@ test('test a replacer that detaches or resizes its subject', () => {
     const expected = Buffer.alloc(SIZE, 0x62);
 
     const detached = bytes();
+    // holds the new buffer, so that it stays alive
+    // oxlint-disable-next-line no-unused-vars
     let kept: Buffer | undefined;
     t.ok(
         re
@@ -259,7 +261,7 @@ test('test a warning handler that detaches a binary pattern', () => {
     const path = JSON.stringify(import.meta.resolve('re2-napi'));
     const child = spawnSync(
         process.execPath,
-        ['--expose-gc', '-e', `(${warningProbe})(${path})`],
+        ['--expose-gc', '-e', `(${String(warningProbe)})(${path})`],
         { encoding: 'utf8' },
     );
     t.equal(child.status, 0);

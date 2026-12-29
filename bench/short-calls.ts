@@ -57,6 +57,8 @@ export default {
     'replace() function': repeat(() => text.replace(words, (word) => word)),
     'split()': repeat(() => text.split(space)),
     'new RE2()': repeat(() => new RE2('(\\w+) (fox)', 'u')),
+    // reads and writes it
+    // oxlint-disable-next-line no-self-assign
     lastIndex: repeat(() => (sticky.lastIndex = sticky.lastIndex)),
     source: repeat(() => plain.source),
 } satisfies Cases;
