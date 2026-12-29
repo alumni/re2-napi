@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds wasm/re2.wasm32-wasip1.wasm, for systems without a native binary.
+# Builds dist/wasm/re2.wasm32-wasip1.wasm, for systems without a native binary.
 #
 # Run after `pnpm ci`, on Linux with Rust: scripts/prebuild-wasm.sh
 set -eu
@@ -36,7 +36,9 @@ if [ -z "${WASI_SDK_PATH:-}" ]; then
 fi
 
 rustup target add wasm32-wasip1
-# napi-rs also makes loaders, but wasm/index.js is smaller and does not need `node:wasi`
-pnpm exec napi build --platform --release --binary-only --target wasm32-wasip1 --output-dir target/wasm
-cp target/wasm/re2.wasm32-wasip1.wasm wasm/
-ls -l wasm/re2.wasm32-wasip1.wasm
+# napi-rs also makes loaders, but wasm/index.cts is smaller and does not need `node:wasi`
+pnpm exec napi build --platform --release --binary-only --manifest-path rust/Cargo.toml \
+    --target wasm32-wasip1 --output-dir target/wasm
+mkdir -p dist/wasm
+cp target/wasm/re2.wasm32-wasip1.wasm dist/wasm/
+ls -l dist/wasm/re2.wasm32-wasip1.wasm

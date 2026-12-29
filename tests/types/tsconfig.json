@@ -1,0 +1,6 @@
+{
+    // Only for tsc: Node.js cannot run `import RE2 = require('re2-napi')`.
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": { "noEmit": true },
+    "include": ["."]
+}

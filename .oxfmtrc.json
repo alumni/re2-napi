@@ -1,6 +1,6 @@
 {
     "$schema": "./node_modules/oxfmt/configuration_schema.json",
-    "ignorePatterns": ["vendor/"],
+    "ignorePatterns": ["rust/vendor/"],
     "proseWrap": "always",
     "sortPackageJson": { "sortScripts": true }
 }

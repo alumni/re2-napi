@@ -1,10 +1,4 @@
 node_modules/
 .pnpm/
-build/
-*.node
-*.wasm
-npm/
-artifacts/
-packages/
+dist/
 target/
-*.tgz

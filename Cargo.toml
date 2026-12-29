@@ -1,29 +1,9 @@
-[package]
-name = "re2-napi"
-# package.json has the real version
-version = "0.0.0"
-edition = "2024"
-rust-version = "1.95"
-description = "Node-API bindings for Google's RE2, a drop-in replacement for node-re2"
-license = "BSD-3-Clause"
-publish = false
-
-[lib]
-name = "re2_napi"
-crate-type = ["cdylib", "rlib"]
-
-[dependencies]
-# Default features resolve Node-API symbols at load time, so tests link without Node.js.
-napi-sys = { version = "3.4.1", features = ["napi10"] }
-
-[build-dependencies]
-napi-build = "2.8.0"
-cc = { version = "1.15", features = ["parallel"] }
+# The crate is in rust/. This file is here because pnpm installs the crates of the Cargo.lock next to it.
+[workspace]
+members = ["rust"]
+resolver = "3"
 
 [profile.release]
 lto = "fat"
 codegen-units = 1
 strip = "debuginfo"
-
-[lints.rust]
-unsafe_op_in_unsafe_fn = "deny"

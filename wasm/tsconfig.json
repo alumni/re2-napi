@@ -1,0 +1,9 @@
+{
+    "extends": "../tsconfig.base.json",
+    "compilerOptions": {
+        // Node.js has no types for WebAssembly
+        "lib": ["ES2024", "DOM"],
+        "outDir": "../dist/wasm"
+    },
+    "files": ["index.cts"]
+}

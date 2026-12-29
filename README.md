@@ -27,7 +27,7 @@ npm install re2-napi
 ```
 
 ```js
-const RE2 = require('re2-napi'); // or: import RE2 from 're2-napi'
+import RE2 from 're2-napi'; // or: const RE2 = require('re2-napi')
 
 new RE2('a(?<rest>b*)').exec('abbc').groups.rest; // 'bb'
 'abbc'.replace(new RE2('b', 'g'), 'x'); // 'axxc'
