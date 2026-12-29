@@ -32,7 +32,8 @@ test('test escape() like RegExp', (context) => {
     // newer than the library that TypeScript uses here
     const { escape } = RegExp as { escape?: (text: string) => string };
     if (!escape) {
-        return context.skip('no RegExp.escape()');
+        context.skip('no RegExp.escape()');
+        return;
     }
     const differences = characters.filter(
         (character) =>

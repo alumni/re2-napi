@@ -8,8 +8,10 @@
     },
     "rules": {
         "curly": "warn",
+        "no-fallthrough": "warn",
         // the flag of V8's experimental linear-time engine, for the benchmarks
         "no-invalid-regexp": ["warn", { "allowConstructorFlags": ["l"] }],
+        "typescript/consistent-return": "warn",
         // the runner waits for the tests itself
         "typescript/no-floating-promises": [
             "warn",
