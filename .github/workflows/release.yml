@@ -1,11 +1,10 @@
 name: Release
 
-# Builds `re2-napi` and a package with a binary for each system, installs them on each, and for a
-# tag publishes them. A manual run stops before that: they are in its artifact `npm-packages`.
+# Builds `re2-napi` and a package with a binary for each system, installs them on each, and then
+# publishes them.
 on:
     push:
         tags: ['v*']
-    workflow_dispatch:
 
 permissions:
     contents: read
@@ -100,7 +99,6 @@ jobs:
                   runtime: node@26
                   install: false
             - name: Check that the tag is the version of the package
-              if: github.ref_type == 'tag'
               run: >-
                   test "$GITHUB_REF_NAME" = "v$(
                       node -p 'require("./package.json").version'
@@ -178,7 +176,6 @@ jobs:
 
     publish:
         needs: [test, test-alpine]
-        if: github.ref_type == 'tag'
         runs-on: ubuntu-latest
         permissions:
             contents: read
