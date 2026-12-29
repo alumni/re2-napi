@@ -50,6 +50,57 @@ const MACHINE: Record<
     },
 };
 
+// what the README of the main package says about the systems
+const REQUIREMENTS: Record<string, string> = {
+    'linux-gnu': 'Linux with glibc 2.28 or later',
+    'linux-musl': 'Linux with musl 1.2 (for example Alpine)',
+    darwin: 'macOS 11 or later',
+    'win32-msvc': 'Windows',
+};
+
+const makeReadme = (name: string, system: string) => {
+    const [platform, arch, libc] = system.split('-');
+    const requirement =
+        REQUIREMENTS[libc ? `${platform}-${libc}` : `${platform}`];
+    if (system !== WASM && !requirement) {
+        throw new Error(`The README has no requirements for ${system}`);
+    }
+    const about =
+        system === WASM
+            ? `The WebAssembly build of [re2-napi](https://www.npmjs.com/package/re2-napi), which is \`RegExp\` for
+untrusted text with Google's [RE2](https://github.com/google/re2).
+
+Do not install this package directly. Install \`re2-napi\`: on processors without a native binary, npm
+adds this package to it. For other systems that need it, see
+[Other systems](https://github.com/alumni/re2-napi#other-systems).
+
+It gives the same results as the native binaries, but it is slower. It needs Node.js 22.14 or later.`
+            : `The native binary of [re2-napi](https://www.npmjs.com/package/re2-napi) for ${system}. \`re2-napi\` is
+\`RegExp\` for untrusted text with Google's [RE2](https://github.com/google/re2).
+
+Do not install this package directly. Install \`re2-napi\`: npm adds the package for your system to it.
+
+This one needs ${requirement} on ${arch}, and Node.js 22.14 or later, or Bun. It has no install script.`;
+    return `# ${name}
+
+${about}
+
+## Source
+
+The "Release" workflow of [alumni/re2-napi](https://github.com/alumni/re2-napi) builds this package
+and publishes it with [provenance](https://docs.npmjs.com/generating-provenance-statements). To
+verify that for the packages in your project, run \`npm audit signatures\`.
+
+To report a vulnerability, see the
+[security policy](https://github.com/alumni/re2-napi/blob/main/SECURITY.md).
+
+## License
+
+BSD 3-Clause. \`THIRD-PARTY-LICENSES.md\` has the licenses of RE2, Abseil, and everything else in the
+binary.
+`;
+};
+
 const findProblem = (file: string, system: string) => {
     if (!fs.existsSync(file)) {
         return 'is missing';
@@ -146,7 +197,7 @@ for (const system of systems) {
     }
     fs.writeFileSync(
         path.join(directory, 'README.md'),
-        `# ${manifest.name}\n\nThe binary of [re2-napi](https://www.npmjs.com/package/re2-napi) for ${system}. Install \`re2-napi\` instead.\n`,
+        makeReadme(manifest.name, system),
     );
     writeJson(manifestFile, manifest);
     fs.copyFileSync(source, path.join(directory, binary));

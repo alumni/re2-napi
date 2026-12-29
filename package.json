@@ -1,13 +1,16 @@
 {
     "name": "re2-napi",
     "version": "0.7.0",
-    "description": "Node-API bindings for RE2 written in Rust: a drop-in replacement for node-re2.",
+    "description": "RegExp for Node.js and Bun, made for untrusted text: RE2 finds a match in linear time.",
     "keywords": [
         "Node-API",
         "PCRE alternative",
         "RE2",
         "RegEx",
         "RegExp",
+        "node-re2",
+        "redos",
+        "security",
         "text processing"
     ],
     "homepage": "https://github.com/alumni/re2-napi#readme",
