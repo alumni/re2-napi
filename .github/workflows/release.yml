@@ -169,9 +169,9 @@ jobs:
               with:
                   name: npm-packages
                   path: dist/packages
-            - run: >-
-                  docker run --rm -v "$PWD:/work" -w /work
-                      node:22-alpine
+            - run: |
+                  docker run --rm -v "$PWD:/work" -w /work \
+                      node:22-alpine \
                       node scripts/test-package.ts
 
     publish:
