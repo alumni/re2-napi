@@ -118,12 +118,17 @@ const makeText = () => {
 
 const makeSubject = () => {
     const text = makeText();
-    if (chance(0.7)) return text;
+    if (chance(0.7)) {
+        return text;
+    }
     const bytes = Buffer.from(text);
     // cut a character in half, or break one
-    if (bytes.length && chance(0.4))
+    if (bytes.length && chance(0.4)) {
         return bytes.subarray(0, int(bytes.length));
-    if (bytes.length && chance(0.2)) bytes[int(bytes.length)] = 0x80 | int(128);
+    }
+    if (bytes.length && chance(0.2)) {
+        bytes[int(bytes.length)] = 0x80 | int(128);
+    }
     return pick([
         bytes,
         new Uint8Array(bytes),
@@ -249,7 +254,9 @@ const checkRegExp = () => {
                 text: String(re),
                 copy: PROPERTIES.map((name) => copy[name]),
                 results: calls.map(({ run, lastIndex }) => {
-                    if (lastIndex !== undefined) re.lastIndex = lastIndex;
+                    if (lastIndex !== undefined) {
+                        re.lastIndex = lastIndex;
+                    }
                     return [attempt(() => run(re)), re.lastIndex];
                 }),
             };
@@ -289,7 +296,9 @@ const checkSet = () => {
 const narrow = (a: any, b: any) => {
     while (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
         const index = a.findIndex((item, i) => !isDeepStrictEqual(item, b[i]));
-        if (index < 0) break;
+        if (index < 0) {
+            break;
+        }
         [a, b] = [a[index], b[index]];
     }
     return [a, b];
@@ -332,7 +341,9 @@ while (Date.now() < deadline) {
         process.exit(1);
     }
     ++count;
-    if (theirs.threw) ++errors;
+    if (theirs.threw) {
+        ++errors;
+    }
 }
 console.log(
     `seed ${options.seed}: ${count} inputs, ${errors} rejected patterns, no differences`,

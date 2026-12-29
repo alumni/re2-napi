@@ -41,7 +41,9 @@ const cases: Cases = {
             for (const input of inputs) {
                 const matches = [];
                 for (const pattern of jsList) {
-                    if (pattern.test(input)) matches.push(pattern);
+                    if (pattern.test(input)) {
+                        matches.push(pattern);
+                    }
                 }
                 count += matches.length;
             }
@@ -54,7 +56,9 @@ const cases: Cases = {
             for (const input of inputs) {
                 const matches = [];
                 for (const pattern of re2List) {
-                    if (pattern.test(input)) matches.push(pattern);
+                    if (pattern.test(input)) {
+                        matches.push(pattern);
+                    }
                 }
                 count += matches.length;
             }
@@ -80,7 +84,9 @@ if (linearList) {
             for (const input of inputs) {
                 const matches = [];
                 for (const pattern of linearList) {
-                    if (pattern.test(input)) matches.push(pattern);
+                    if (pattern.test(input)) {
+                        matches.push(pattern);
+                    }
                 }
                 count += matches.length;
             }

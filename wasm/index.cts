@@ -46,7 +46,9 @@ const bytesOf = (value: ArrayBufferView) => {
     const getters = isDataView(value) ? dataViewGetters : typedArrayGetters;
     try {
         const size = apply(getters.byteLength, value, []);
-        if (!size) return undefined;
+        if (!size) {
+            return undefined;
+        }
         const buffer = apply(getters.buffer, value, []);
         return new Uint8Array(
             buffer,
@@ -78,7 +80,9 @@ const copyToBlock = (bytes: Uint8Array) => {
         native.free(block.pointer);
         block.size = Math.max(bytes.length, 1024);
         block.pointer = native.malloc(block.size) >>> 0;
-        if (!block.pointer) block.size = 0;
+        if (!block.pointer) {
+            block.size = 0;
+        }
     }
     if (block.pointer) {
         new Uint8Array(memory.buffer, block.pointer, bytes.length).set(bytes);
@@ -95,10 +99,14 @@ const napi_get_buffer_info = (
     size: number,
 ) => {
     const value = context.jsValueFromNapiValue(handle);
-    if (!isView(value)) return INVALID_ARGUMENT;
+    if (!isView(value)) {
+        return INVALID_ARGUMENT;
+    }
     const bytes = bytesOf(value);
     const pointer = bytes ? copyToBlock(bytes) : 0;
-    if (bytes && !pointer) return GENERIC_FAILURE;
+    if (bytes && !pointer) {
+        return GENERIC_FAILURE;
+    }
     view().setUint32(data >>> 0, pointer, true);
     view().setUint32(size >>> 0, bytes ? bytes.length : 0, true);
     return SUCCESS;

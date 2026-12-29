@@ -18,14 +18,18 @@ const cases: Cases = {
     RegExp: (n) => {
         let count = 0;
         for (let i = 0; i < n; ++i) {
-            if (regExp.test(BAD_INPUT)) ++count;
+            if (regExp.test(BAD_INPUT)) {
+                ++count;
+            }
         }
         return count;
     },
     RE2: (n) => {
         let count = 0;
         for (let i = 0; i < n; ++i) {
-            if (re2.test(BAD_INPUT)) ++count;
+            if (re2.test(BAD_INPUT)) {
+                ++count;
+            }
         }
         return count;
     },
@@ -35,7 +39,9 @@ if (linear) {
     cases['Linear'] = (n) => {
         let count = 0;
         for (let i = 0; i < n; ++i) {
-            if (linear.test(BAD_INPUT)) ++count;
+            if (linear.test(BAD_INPUT)) {
+                ++count;
+            }
         }
         return count;
     };

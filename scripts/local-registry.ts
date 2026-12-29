@@ -18,7 +18,9 @@ export const startRegistry = async (directory: string) => {
         { file: string; data: Buffer; manifest: Manifest }
     >();
     for (const file of fs.readdirSync(directory)) {
-        if (!file.endsWith('.tgz')) continue;
+        if (!file.endsWith('.tgz')) {
+            continue;
+        }
         // a relative name, because tar takes `C:` for the name of a host
         const manifest: Manifest = JSON.parse(
             execFileSync('tar', ['-xzOf', file, 'package/package.json'], {

@@ -12,7 +12,9 @@ const collect = (Engine: RegExpConstructor, text: string) => {
     const sticky = new Engine('.', 'suy');
     const global = new Engine('b', 'gu');
     const found: unknown[] = [];
-    for (let i = 0; i < 3; ++i) found.push(sticky.exec(text)?.[0]);
+    for (let i = 0; i < 3; ++i) {
+        found.push(sticky.exec(text)?.[0]);
+    }
     sticky.lastIndex = Math.max(text.length - 1, 0);
     found.push(sticky.test(text), sticky.lastIndex);
     sticky.lastIndex = text.length + 1;

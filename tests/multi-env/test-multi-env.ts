@@ -23,7 +23,9 @@ const ENVIRONMENTS = 5;
 
 let built = false;
 const buildHarness = () => {
-    if (built) return;
+    if (built) {
+        return;
+    }
     fs.mkdirSync(harnessDir, { recursive: true });
     for (const file of ['binding.gyp', 'multi_env.cc']) {
         fs.copyFileSync(

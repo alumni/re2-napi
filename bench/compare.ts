@@ -34,7 +34,9 @@ const loadCases = async (file: string): Promise<Cases> => {
     const { default: exported, params } = await import(
         pathToFileURL(file).href
     );
-    if (typeof exported !== 'function') return exported;
+    if (typeof exported !== 'function') {
+        return exported;
+    }
     const cases: Cases = {};
     for (const param of params) {
         for (const [name, run] of Object.entries<Case>(exported(param))) {
@@ -69,7 +71,9 @@ const child = async (engine: string, file: string, baseline: string) => {
         let count = counts[name];
         if (!count) {
             count = 1;
-            while (measure(run, count) < (SAMPLE_MS / 4) * 1e6) count *= 2;
+            while (measure(run, count) < (SAMPLE_MS / 4) * 1e6) {
+                count *= 2;
+            }
             // warmed up: now calibrate
             const time = measure(run, count) / count;
             count = counts[name] = Math.max(
@@ -88,8 +92,12 @@ const median = (values: number[]) => {
 };
 
 const formatTime = (ns: number) => {
-    if (ns < 1e3) return `${ns.toFixed(0)} ns`;
-    if (ns < 1e6) return `${(ns / 1e3).toFixed(2)} µs`;
+    if (ns < 1e3) {
+        return `${ns.toFixed(0)} ns`;
+    }
+    if (ns < 1e6) {
+        return `${(ns / 1e3).toFixed(2)} µs`;
+    }
     return `${(ns / 1e6).toFixed(2)} ms`;
 };
 
@@ -102,7 +110,9 @@ const ask = <T>(worker: ChildProcess, message?: string) =>
             worker.off('exit', fail);
             resolve(answer as T);
         });
-        if (message !== undefined) worker.send(message);
+        if (message !== undefined) {
+            worker.send(message);
+        }
     });
 
 const parent = async () => {
@@ -174,9 +184,13 @@ const parent = async () => {
                 );
             }
         }
-        for (const worker of workers) worker.kill();
+        for (const worker of workers) {
+            worker.kill();
+        }
     }
-    if (isJson) console.log(JSON.stringify(report, null, 2));
+    if (isJson) {
+        console.log(JSON.stringify(report, null, 2));
+    }
 };
 
 if (process.argv[2] === '--child') {

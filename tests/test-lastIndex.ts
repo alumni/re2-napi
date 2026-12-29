@@ -76,7 +76,9 @@ test('test lastIndex: ++ after an empty match ends the loop', () => {
     const found = [];
     for (let match; (match = re.exec('😀xx😀')) && found.length < 9;) {
         found.push([match.index, match[0]]);
-        if (!match[0]) ++re.lastIndex;
+        if (!match[0]) {
+            ++re.lastIndex;
+        }
     }
     t.deepEqual(found, [
         [0, ''],

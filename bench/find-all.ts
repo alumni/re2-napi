@@ -17,20 +17,26 @@ type Input = string | Buffer;
 
 const matchAll = (re: RE2Object, input: Input) => {
     let count = 0;
-    for (const match of re.matchAll(input as string)) count += match.length;
+    for (const match of re.matchAll(input as string)) {
+        count += match.length;
+    }
     return count;
 };
 
 const drain = (re: RegExp, input: Input) => {
     let count = 0;
     re.lastIndex = 0;
-    for (let match; (match = re.exec(input as string));) count += match.length;
+    for (let match; (match = re.exec(input as string));) {
+        count += match.length;
+    }
     return count;
 };
 
 const repeat = (fn: () => unknown) => (n: number) => {
     let out;
-    for (let i = 0; i < n; ++i) out = fn();
+    for (let i = 0; i < n; ++i) {
+        out = fn();
+    }
     return out;
 };
 

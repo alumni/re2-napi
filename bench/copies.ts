@@ -11,7 +11,9 @@ const named = new RE2('(?<number>\\d+)', 'g');
 
 const repeat = (fn: () => unknown) => (n: number) => {
     let out;
-    for (let i = 0; i < n; ++i) out = fn();
+    for (let i = 0; i < n; ++i) {
+        out = fn();
+    }
     return out;
 };
 

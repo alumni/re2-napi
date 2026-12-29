@@ -92,8 +92,9 @@ let buf = '';
 while (buf.length < TARGET_SIZE) {
     buf += filler[Math.floor(rng() * filler.length)];
     // Sprinkle ~1 match per ~10 KB on average.
-    if (rng() < 0.0001)
+    if (rng() < 0.0001) {
         buf += sprinkle[Math.floor(rng() * sprinkle.length)] + '\n';
+    }
 }
 const haystack = buf.slice(0, TARGET_SIZE);
 
@@ -108,7 +109,9 @@ export default {
         for (let i = 0; i < n; ++i) {
             const matches = [];
             for (let k = 0; k < jsList.length; ++k) {
-                if (jsList[k]!.test(haystack)) matches.push(k);
+                if (jsList[k]!.test(haystack)) {
+                    matches.push(k);
+                }
             }
             out.pop();
             out.push(matches);
@@ -120,7 +123,9 @@ export default {
         for (let i = 0; i < n; ++i) {
             const matches = [];
             for (let k = 0; k < re2List.length; ++k) {
-                if (re2List[k]!.test(haystack)) matches.push(k);
+                if (re2List[k]!.test(haystack)) {
+                    matches.push(k);
+                }
             }
             out.pop();
             out.push(matches);

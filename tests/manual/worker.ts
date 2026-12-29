@@ -18,7 +18,9 @@ if (isMainThread) {
 }
 
 function test(msg?: string) {
-    if (msg) console.log(isMainThread ? 'Main' : 'Worker', msg);
+    if (msg) {
+        console.log(isMainThread ? 'Main' : 'Worker', msg);
+    }
 
     const a = new RE2('^\\d+$');
     console.log(

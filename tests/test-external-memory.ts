@@ -12,7 +12,9 @@ const countCollected = async (make: (index: number) => object) => {
     const registry = new FinalizationRegistry(() => ++collected);
     for (let i = 0; i < COUNT; ++i) {
         registry.register(make(i), undefined);
-        if (i % 100 === 99) await nextTick();
+        if (i % 100 === 99) {
+            await nextTick();
+        }
     }
     await nextTick();
     return collected;

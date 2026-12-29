@@ -23,14 +23,17 @@ test('test escape()', () => {
 });
 
 const characters: string[] = [];
-for (let code = 0; code < 0x3100; ++code)
+for (let code = 0; code < 0x3100; ++code) {
     characters.push(String.fromCharCode(code));
+}
 characters.push('\ufeff', '\ufffd', '\uffff', '😀', '\u{10ffff}');
 
 test('test escape() like RegExp', (context) => {
     // newer than the library that TypeScript uses here
     const { escape } = RegExp as { escape?: (text: string) => string };
-    if (!escape) return context.skip('no RegExp.escape()');
+    if (!escape) {
+        return context.skip('no RegExp.escape()');
+    }
     const differences = characters.filter(
         (character) =>
             RE2.escape(character) !== escape(character) ||

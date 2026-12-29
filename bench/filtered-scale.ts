@@ -23,7 +23,9 @@ const alpha = 'abcdefghijklmnopqrstuvwxyz';
 const token = (i: number) => {
     const r = mulberry32(i ^ 0xc0ffee);
     let s = '';
-    for (let k = 0; k < 8; ++k) s += alpha[(r() * 26) | 0];
+    for (let k = 0; k < 8; ++k) {
+        s += alpha[(r() * 26) | 0];
+    }
     return s;
 };
 
@@ -33,7 +35,9 @@ const N_LEVELS = [1000, 5000, 10000, 13000] as const;
 const MAX_N = N_LEVELS[3];
 
 const allTokens = [];
-for (let i = 0; i < MAX_N; ++i) allTokens.push(token(i));
+for (let i = 0; i < MAX_N; ++i) {
+    allTokens.push(token(i));
+}
 
 // 200 short log-like inputs; ~30% contain a token drawn from the *full*
 // pool, so a higher-N set matches more inputs (the high-N entrant pays
@@ -94,7 +98,9 @@ const runSet = (re2Set: RE2Set) => (n: number) => {
 };
 
 const cases: Cases = {};
-for (const n of N_LEVELS) cases[`RE2.Set@${n}`] = runSet(sets[n]!);
+for (const n of N_LEVELS) {
+    cases[`RE2.Set@${n}`] = runSet(sets[n]!);
+}
 
 cases[`RegExp@${N_LEVELS[0]}`] = (n) => {
     const out = [];
@@ -102,7 +108,9 @@ cases[`RegExp@${N_LEVELS[0]}`] = (n) => {
         let total = 0;
         for (const input of inputs) {
             for (let k = 0; k < jsList.length; ++k) {
-                if (jsList[k]!.test(input)) ++total;
+                if (jsList[k]!.test(input)) {
+                    ++total;
+                }
             }
         }
         out.pop();

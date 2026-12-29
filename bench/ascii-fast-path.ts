@@ -33,7 +33,9 @@ const reGlobal = new RE2('M', 'g');
 const drain = (str: string) => {
     reGlobal.lastIndex = 0;
     let count = 0;
-    while (reGlobal.exec(str) !== null) ++count;
+    while (reGlobal.exec(str) !== null) {
+        ++count;
+    }
     return count;
 };
 
@@ -60,12 +62,16 @@ export default {
     },
     'drain /g — ASCII': (n) => {
         let count = 0;
-        for (let i = 0; i < n; ++i) count += drain(asciiMany);
+        for (let i = 0; i < n; ++i) {
+            count += drain(asciiMany);
+        }
         return count;
     },
     'drain /g — 1 non-ASCII': (n) => {
         let count = 0;
-        for (let i = 0; i < n; ++i) count += drain(nonAsciiMany);
+        for (let i = 0; i < n; ++i) {
+            count += drain(nonAsciiMany);
+        }
         return count;
     },
     'exec short — ASCII': (n) => {

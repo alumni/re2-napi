@@ -18,7 +18,9 @@ const isMusl = () => {
     const report = process.report as
         | (NodeJS.ProcessReport & { excludeNetwork?: boolean })
         | undefined;
-    if (!report) return false;
+    if (!report) {
+        return false;
+    }
     report.excludeNetwork = true; // it can be slow
     const { header } = report.getReport() as {
         header: { glibcVersionRuntime?: string };
@@ -32,7 +34,9 @@ const getSystem = () => {
     if (platform === 'linux') {
         return `linux-${arch}-${isMusl() ? 'musl' : 'gnu'}`;
     }
-    if (platform === 'win32') return `win32-${arch}-msvc`;
+    if (platform === 'win32') {
+        return `win32-${arch}-msvc`;
+    }
     return `${platform}-${arch}`;
 };
 
@@ -78,7 +82,9 @@ export const load = (require: NodeJS.Require): Addon => {
         try {
             require.resolve(binary);
         } catch (error) {
-            if (!isNotFound(error)) throw error;
+            if (!isNotFound(error)) {
+                throw error;
+            }
             cause = error;
             continue;
         }

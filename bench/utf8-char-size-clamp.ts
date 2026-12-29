@@ -29,32 +29,44 @@ const control = new RE2('fox', 'i');
 export default {
     'replace(empty, ascii)': (n) => {
         let out;
-        for (let i = 0; i < n; ++i) out = empty.replace(ascii, '');
+        for (let i = 0; i < n; ++i) {
+            out = empty.replace(ascii, '');
+        }
         return out;
     },
     'replace(empty, mixed)': (n) => {
         let out;
-        for (let i = 0; i < n; ++i) out = empty.replace(mixed, '');
+        for (let i = 0; i < n; ++i) {
+            out = empty.replace(mixed, '');
+        }
         return out;
     },
     'split(empty, mixed)': (n) => {
         let out;
-        for (let i = 0; i < n; ++i) out = empty.split(mixed);
+        for (let i = 0; i < n; ++i) {
+            out = empty.split(mixed);
+        }
         return out;
     },
     'replace(template, mixed)': (n) => {
         let out;
-        for (let i = 0; i < n; ++i) out = word.replace(mixed, template);
+        for (let i = 0; i < n; ++i) {
+            out = word.replace(mixed, template);
+        }
         return out;
     },
     'new RE2(long pattern)': (n) => {
         let out;
-        for (let i = 0; i < n; ++i) out = new RE2(longPattern);
+        for (let i = 0; i < n; ++i) {
+            out = new RE2(longPattern);
+        }
         return out;
     },
     'test() control': (n) => {
         let out;
-        for (let i = 0; i < n; ++i) out = control.test(ascii);
+        for (let i = 0; i < n; ++i) {
+            out = control.test(ascii);
+        }
         return out;
     },
 } satisfies Cases;

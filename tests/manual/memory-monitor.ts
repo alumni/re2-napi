@@ -10,11 +10,15 @@ const randomAlpha = () =>
 
 const humanizeNumber = (n: number) => {
     const negative = n < 0;
-    if (negative) n = -n;
+    if (negative) {
+        n = -n;
+    }
 
     const s = n.toFixed();
     let group1 = s.length % 3;
-    if (!group1) group1 = 3;
+    if (!group1) {
+        group1 = 3;
+    }
 
     let result = s.substring(0, group1);
     for (let i = group1; i < s.length; i += 3) {
@@ -83,10 +87,14 @@ for (;;) {
     const re2 = new RE2(randomAlpha(), 'g');
 
     let s = '';
-    for (let i = 0; i < N; ++i) s += randomAlpha();
+    for (let i = 0; i < N; ++i) {
+        s += randomAlpha();
+    }
 
     let n = 0;
-    for (const _ of s.matchAll(re2)) ++n;
+    for (const _ of s.matchAll(re2)) {
+        ++n;
+    }
 
     re2.lastIndex = 0;
     const r = s.replace(re2, '');

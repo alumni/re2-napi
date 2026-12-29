@@ -18,7 +18,9 @@ const space = new RE2('\\s+', 'u');
 
 const repeat = (fn: () => unknown) => (n: number) => {
     let out;
-    for (let i = 0; i < n; ++i) out = fn();
+    for (let i = 0; i < n; ++i) {
+        out = fn();
+    }
     return out;
 };
 
@@ -29,7 +31,9 @@ const texts = Array.from(
 );
 const each = (fn: (text: string) => unknown) => (n: number) => {
     let out;
-    for (let i = 0; i < n; ++i) out = fn(texts[i & 1023]!);
+    for (let i = 0; i < n; ++i) {
+        out = fn(texts[i & 1023]!);
+    }
     return out;
 };
 

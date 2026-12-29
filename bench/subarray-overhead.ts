@@ -17,7 +17,9 @@ const re = new RE2('error', 'i');
 
 const N = 64;
 const buf = Buffer.alloc(N);
-for (let i = 0; i < N; ++i) buf[i] = 65 + (i % 26);
+for (let i = 0; i < N; ++i) {
+    buf[i] = 65 + (i % 26);
+}
 // Plant a match a third of the way in.
 buf.write('error', (N / 3) | 0);
 

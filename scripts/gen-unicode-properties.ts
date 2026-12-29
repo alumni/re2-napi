@@ -99,9 +99,13 @@ interface Entry {
 }
 
 const loadAliases = async (arg?: string) => {
-    if (arg) return fs.readFile(arg, 'utf8');
+    if (arg) {
+        return fs.readFile(arg, 'utf8');
+    }
     const res = await fetch(ALIASES_URL);
-    if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${ALIASES_URL}`);
+    if (!res.ok) {
+        throw new Error(`HTTP ${res.status} fetching ${ALIASES_URL}`);
+    }
     return res.text();
 };
 
@@ -109,9 +113,13 @@ const parseScriptAliases = (text: string) => {
     const map = new Map<string, string>();
     for (const raw of text.split('\n')) {
         const line = raw.replace(/#.*$/, '').trim();
-        if (!line) continue;
+        if (!line) {
+            continue;
+        }
         const parts = line.split(';').map((s) => s.trim());
-        if (parts[0] !== 'sc') continue;
+        if (parts[0] !== 'sc') {
+            continue;
+        }
         // `sc ; Adlm ; Adlam` — alias on the left, canonical on the right.
         const [, alias, canonical] = parts;
         if (alias && canonical && alias !== canonical) {
@@ -169,7 +177,9 @@ const collectScriptExtensions = async (scriptAliases: Map<string, string>) => {
     const entries: Entry[] = [];
     for (const canonical of dirs) {
         const stat = await fs.stat(path.join(dir, canonical));
-        if (!stat.isDirectory()) continue;
+        if (!stat.isDirectory()) {
+            continue;
+        }
         const ranges = await readRanges(
             path.join(dir, canonical, 'ranges.mjs'),
         );
@@ -195,14 +205,16 @@ const emit = (binaryEntries: Entry[], scxEntries: Entry[]) => {
         for (const { canonical, aliases, ranges } of entries) {
             const ident = `${prefix}_${identSafe(canonical)}`;
             emitRangeArray(lines, ident, ranges);
-            for (const name of [canonical, ...aliases])
+            for (const name of [canonical, ...aliases]) {
                 names.push([name, ident]);
+            }
         }
         // sorted by bytes, because the lookup is a binary search
         names.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
         lines.push(`pub static ${tableName}: &[(&str, Ranges)] = &[`);
-        for (const [name, ident] of names)
+        for (const [name, ident] of names) {
             lines.push(`    ("${name}", ${ident}),`);
+        }
         lines.push('];', '');
     };
 

@@ -33,8 +33,12 @@ for (const project of [
         [tsc, '--project', project],
         { cwd: root, stdio: 'inherit' },
     );
-    if (error) throw error;
-    if (status !== 0) process.exit(status ?? 1);
+    if (error) {
+        throw error;
+    }
+    if (status !== 0) {
+        process.exit(status ?? 1);
+    }
 }
 
 // the type in the package.json of the root is for the other build

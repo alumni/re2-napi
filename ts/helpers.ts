@@ -166,10 +166,14 @@ export const helpers = {
         isSharedArrayBuffer(value) ? new View(value) : undefined,
 
     regExpFlags: (value: unknown) => {
-        if (!isRegExp(value)) return -1;
+        if (!isRegExp(value)) {
+            return -1;
+        }
         let bits = 0;
         for (let i = 0; i < flagGetters.length; ++i) {
-            if (apply(flagGetters[i]!, value, [])) bits |= 1 << i;
+            if (apply(flagGetters[i]!, value, [])) {
+                bits |= 1 << i;
+            }
         }
         return bits;
     },
@@ -181,8 +185,9 @@ export const helpers = {
         const list: unknown[] = [];
         try {
             if (isArray(value)) {
-                for (let i = 0, n = value.length; i < n; ++i)
+                for (let i = 0, n = value.length; i < n; ++i) {
                     append(list, value[i]);
+                }
                 return list;
             }
             const iterator: Iterator<unknown> = apply(
@@ -192,7 +197,9 @@ export const helpers = {
             );
             for (;;) {
                 const { done, value: item } = iterator.next();
-                if (done) return list;
+                if (done) {
+                    return list;
+                }
                 append(list, item);
             }
         } catch {
@@ -240,7 +247,9 @@ export const helpers = {
 
     // The addon writes little-endian numbers, which WebAssembly has on every processor.
     offsets: (bytes: Buffer) => {
-        if (isBigEndian) apply(swap32, bytes, []);
+        if (isBigEndian) {
+            apply(swap32, bytes, []);
+        }
         const { buffer, byteOffset, byteLength } = bytes;
         return new Offsets(buffer, byteOffset, byteLength / 4);
     },

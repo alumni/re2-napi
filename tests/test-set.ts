@@ -176,7 +176,9 @@ test('test set maxMem raises compile ceiling', () => {
     const patterns = [];
     for (let i = 0; i < N; ++i) {
         let s = '';
-        for (let k = 0; k < 8; ++k) s += alpha[(rand() * 26) | 0];
+        for (let k = 0; k < 8; ++k) {
+            s += alpha[(rand() * 26) | 0];
+        }
         patterns.push(s);
     }
 

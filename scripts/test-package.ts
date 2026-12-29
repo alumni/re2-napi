@@ -59,7 +59,9 @@ try {
     console.log(
         `Installed ${binaries.join(', ')} of ${registry.names.length - 1}`,
     );
-    if (binaries.length !== 1) throw new Error('Need exactly one binary');
+    if (binaries.length !== 1) {
+        throw new Error('Need exactly one binary');
+    }
     if (binaries[0]!.startsWith('wasm') !== !!options.wasm) {
         throw new Error('This is the wrong one');
     }

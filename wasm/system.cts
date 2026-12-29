@@ -40,7 +40,9 @@ const createSystem = (memory: WebAssembly.Memory) => {
             count: number,
             written: number,
         ) => {
-            if (file !== 1 && file !== 2) return BAD_FILE;
+            if (file !== 1 && file !== 2) {
+                return BAD_FILE;
+            }
             let size = 0;
             for (let i = 0; i < count; ++i) {
                 const pointer = view().getUint32(chunks + i * 8, true);

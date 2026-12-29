@@ -5,7 +5,9 @@ import { RE2 } from 're2-napi';
 // tests
 
 test('test match symbol', () => {
-    if (typeof Symbol == 'undefined' || !Symbol.match) return;
+    if (typeof Symbol == 'undefined' || !Symbol.match) {
+        return;
+    }
 
     const str = 'For more information, see Chapter 3.4.5.1';
 
@@ -21,7 +23,9 @@ test('test match symbol', () => {
 });
 
 test('test search symbol', () => {
-    if (typeof Symbol == 'undefined' || !Symbol.search) return;
+    if (typeof Symbol == 'undefined' || !Symbol.search) {
+        return;
+    }
 
     const str = 'Total is 42 units.';
 
@@ -43,7 +47,9 @@ test('test search symbol', () => {
 });
 
 test('test replace symbol', () => {
-    if (typeof Symbol == 'undefined' || !Symbol.replace) return;
+    if (typeof Symbol == 'undefined' || !Symbol.replace) {
+        return;
+    }
 
     let re = new RE2(/apples/gi);
     let result = 'Apples are round, and apples are juicy.'.replace(
@@ -62,7 +68,9 @@ test('test replace symbol', () => {
 });
 
 test('test split symbol', () => {
-    if (typeof Symbol == 'undefined' || !Symbol.split) return;
+    if (typeof Symbol == 'undefined' || !Symbol.split) {
+        return;
+    }
 
     let re = new RE2(/\s+/);
     let result = 'Oh brave new world that has such people in it.'.split(re);

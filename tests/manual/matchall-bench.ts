@@ -7,8 +7,12 @@ const s = 'a'.repeat(N),
     matches = s.matchAll(re);
 
 let n = 0;
-for (const _ of matches) ++n;
+for (const _ of matches) {
+    ++n;
+}
 
-if (n !== s.length) console.log('Wrong result.');
+if (n !== s.length) {
+    console.log('Wrong result.');
+}
 
 console.log('Done.');

@@ -16,8 +16,9 @@ const fromMatches = (
     for (const match of new RE2(pattern, flags + 'd').matchAll(
         input as string,
     )) {
-        for (let i = 0; i <= groups; ++i)
+        for (let i = 0; i <= groups; ++i) {
             result.push(...(match.indices![i] ?? [-1, -1]));
+        }
     }
     return result;
 };
@@ -93,8 +94,9 @@ test('test offsets on binary inputs', () => {
     new Uint8Array(shared).set(bytes);
     const re = new RE2('матч', 'g');
 
-    for (const input of [bytes, Buffer.from(bytes), bytes.buffer, shared])
+    for (const input of [bytes, Buffer.from(bytes), bytes.buffer, shared]) {
         t.deepEqual([...re.offsets(input)], [11, 19]);
+    }
     t.deepEqual([...re.offsets(new DataView(bytes.buffer, 2))], [9, 17]);
     t.deepEqual([...re.offsets('__тест матч__')], [7, 11]);
 });
@@ -121,7 +123,9 @@ test('test offsets limit', () => {
             const parts = [];
             for (let part; (part = re.offsets(input, { limit })).length;) {
                 parts.push(part);
-                if (parts.length > 100) break;
+                if (parts.length > 100) {
+                    break;
+                }
             }
             return parts;
         },
@@ -131,8 +135,9 @@ test('test offsets limit', () => {
             limit: number,
         ) => {
             const parts = [];
-            do parts.push(re.offsets(input, { limit }));
-            while (re.lastIndex && parts.length <= 100);
+            do {
+                parts.push(re.offsets(input, { limit }));
+            } while (re.lastIndex && parts.length <= 100);
             return parts;
         },
     };
@@ -185,10 +190,12 @@ test('test offsets arguments', () => {
     const re = new RE2('\\d', 'g');
 
     t.deepEqual([...re.offsets(12 as any)], [0, 1, 1, 2]);
-    for (const groups of [-1, 1.5, NaN, '1', Infinity])
+    for (const groups of [-1, 1.5, NaN, '1', Infinity]) {
         t.throws(() => re.offsets('1', { groups: groups as any }), RangeError);
-    for (const limit of [0, -1, 1.5, NaN, '1'])
+    }
+    for (const limit of [0, -1, 1.5, NaN, '1']) {
         t.throws(() => re.offsets('1', { limit: limit as any }), RangeError);
+    }
     t.throws(() => re.offsets('1', { groups: 0xffffffff }), RangeError);
     t.throws(() => re.offsets(Symbol() as any), TypeError);
     t.throws(() => re.offsets.call({}, '1'), TypeError);

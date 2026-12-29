@@ -77,8 +77,9 @@ test('maxMem rejects invalid values', () => {
             t.ok(error instanceof TypeError, inspect(maxMem));
         }
     }
-    for (const options of [undefined, null, {}, { maxMem: undefined }])
+    for (const options of [undefined, null, {}, { maxMem: undefined }]) {
         t.ok(new RE2('a', 'u', options as any).test('a'));
+    }
 });
 
 test('undefined flags keep the flags of the pattern', () => {

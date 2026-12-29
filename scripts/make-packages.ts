@@ -51,8 +51,12 @@ const MACHINE: Record<
 };
 
 const findProblem = (file: string, system: string) => {
-    if (!fs.existsSync(file)) return 'is missing';
-    if (system === WASM) return null;
+    if (!fs.existsSync(file)) {
+        return 'is missing';
+    }
+    if (system === WASM) {
+        return null;
+    }
     const [platform, arch] = system.split('-') as [Platform, 'x64' | 'arm64'];
     const data = fs.readFileSync(file);
     const machine = MACHINE[platform];

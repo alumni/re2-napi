@@ -13,13 +13,16 @@ const re2Path = createRequire(import.meta.url).resolve('re2-napi');
 // An object that another addon wrapped. The binary of node-re2 works only in the version of
 // Node.js that installed it, and never in Bun.
 const makeForeign = () => {
-    if (process.versions['bun']) return [];
+    if (process.versions['bun']) {
+        return [];
+    }
     try {
         const NodeRE2 = createRequire(import.meta.url)('re2');
         return [new NodeRE2('a', 'u')];
     } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ERR_DLOPEN_FAILED')
+        if ((error as NodeJS.ErrnoException).code === 'ERR_DLOPEN_FAILED') {
             return [];
+        }
         throw error;
     }
 };
@@ -260,8 +263,9 @@ test('test offsets() with a limit on a long text', () => {
     const re = new RE2('b|(?:)', 'g');
     const all = [...re.offsets(text)];
     const parts = [];
-    for (let part; (part = re.offsets(text, { limit: 700 })).length;)
+    for (let part; (part = re.offsets(text, { limit: 700 })).length;) {
         parts.push(...part);
+    }
     t.deepEqual(parts, all);
     t.deepEqual(
         all.filter((_, i) => i % 2 === 0),

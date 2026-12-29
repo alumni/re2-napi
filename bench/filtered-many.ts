@@ -98,7 +98,9 @@ export default {
             let total = 0;
             for (const input of inputs) {
                 for (let k = 0; k < jsList.length; ++k) {
-                    if (jsList[k]!.test(input)) ++total;
+                    if (jsList[k]!.test(input)) {
+                        ++total;
+                    }
                 }
             }
             out.pop();
@@ -112,7 +114,9 @@ export default {
             let total = 0;
             for (const input of inputs) {
                 for (let k = 0; k < re2List.length; ++k) {
-                    if (re2List[k]!.test(input)) ++total;
+                    if (re2List[k]!.test(input)) {
+                        ++total;
+                    }
                 }
             }
             out.pop();

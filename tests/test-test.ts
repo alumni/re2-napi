@@ -203,10 +203,14 @@ test('test many objects in any order', () => {
     let errors = 0;
     for (let i = 0; i < count; ++i) {
         for (let j = 0; j < count; ++j) {
-            if (!isRight(j, i)) ++errors; // another object for each call
+            if (!isRight(j, i)) {
+                ++errors;
+            } // another object for each call
         }
         for (let j = 0; j < count; ++j) {
-            if (!isRight(i, j)) ++errors; // the same object again
+            if (!isRight(i, j)) {
+                ++errors;
+            } // the same object again
         }
     }
     t.equal(errors, 0);

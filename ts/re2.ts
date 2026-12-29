@@ -23,8 +23,12 @@ const generateMatches = function* (
 ): Generator<RegExpExecArray, undefined> {
     for (;;) {
         const result = re.exec(input as string);
-        if (!result) break;
-        if (!result[0].length) re.lastIndex = nextIndex(re.lastIndex);
+        if (!result) {
+            break;
+        }
+        if (!result[0].length) {
+            re.lastIndex = nextIndex(re.lastIndex);
+        }
         yield result;
     }
 };
@@ -128,7 +132,9 @@ const escapeUnit = (char: string) => {
 
 // `RegExp.escape()`, which Node.js 22 does not have
 const escape = function escape(text: string) {
-    if (typeof text !== 'string') throw new TypeError('Expected a string.');
+    if (typeof text !== 'string') {
+        throw new TypeError('Expected a string.');
+    }
     return (
         text
             // RE2 finds U+FFFD in place of a lone surrogate
@@ -145,7 +151,9 @@ const escape = function escape(text: string) {
 export const createRE2 = (addon: Addon): RE2Constructor => {
     const RE2 = addon.create(helpers);
     // the CommonJS and the ESM build share the addon, so the other one can have been here before
-    if (Object.hasOwn(RE2, 'RE2')) return RE2;
+    if (Object.hasOwn(RE2, 'RE2')) {
+        return RE2;
+    }
 
     const { prototype } = RE2;
     for (const [name, alias] of Object.entries(ALIASES)) {
