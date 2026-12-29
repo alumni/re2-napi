@@ -1,8 +1,6 @@
 {
+    // For Oxlint and editors, which look for this name. The two builds have their own.
     "extends": "../tsconfig.base.json",
-    "compilerOptions": {
-        "declaration": true,
-        "outDir": "../dist/esm"
-    },
-    "files": ["index.mts"]
+    "compilerOptions": { "noEmit": true },
+    "include": ["."]
 }

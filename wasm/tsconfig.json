@@ -5,5 +5,5 @@
         "lib": ["ES2024", "DOM"],
         "outDir": "../dist/wasm"
     },
-    "files": ["index.cts"]
+    "include": ["*.cts"]
 }

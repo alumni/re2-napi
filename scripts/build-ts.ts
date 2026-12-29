@@ -24,8 +24,8 @@ for (const format of ['esm', 'cjs']) {
 }
 
 for (const project of [
-    'ts/tsconfig.json',
     'ts/tsconfig.cjs.json',
+    'ts/tsconfig.esm.json',
     'wasm/tsconfig.json',
 ]) {
     const { status, error } = spawnSync(
