@@ -1,6 +1,6 @@
 {
     "name": "re2-napi",
-    "version": "0.7.0",
+    "version": "0.7.1",
     "description": "RegExp for Node.js and Bun, made for untrusted text: RE2 finds a match in linear time.",
     "keywords": [
         "Node-API",
