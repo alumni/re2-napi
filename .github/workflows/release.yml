@@ -176,6 +176,8 @@ jobs:
     publish:
         needs: [test, test-alpine]
         runs-on: ubuntu-latest
+        # it waits for an approval, and npm trusts this workflow only with this environment
+        environment: npm
         permissions:
             contents: read
             # npm trusts this workflow, so there is no token: https://docs.npmjs.com/trusted-publishers
